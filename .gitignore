@@ -1,0 +1,36 @@
+# сборка и кэш
+bin/
+__pycache__/
+*.pyc
+*.exe
+*.o
+
+# локальные данные корпуса и СУБД (слишком большие для GitHub)
+data/pg/
+data/crawl.db
+data/crawl.db-*
+data/corpus.txt
+data/tokens.txt
+data/index.bin
+data/index_stem.bin
+data/freq.tsv
+data/freq_wiki.tsv
+data/freq_historyru.tsv
+data/docs.tsv
+data/*.log
+
+# установщики и временные файлы
+mai_install/
+_tmp_*
+batch.log
+.claude/
+
+# временные артефакты тестов
+tests/tmp/
+
+# служебные файлы LaTeX
+*.aux
+*.log
+*.out
+*.toc
+reports/tex/_preview/

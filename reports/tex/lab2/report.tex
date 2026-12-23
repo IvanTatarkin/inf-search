@@ -1,0 +1,259 @@
+\documentclass[pdf, unicode, 12pt, a4paper,oneside,fleqn]{article}
+\usepackage{styles/log-style}
+\begin{document}
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 2 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & И.\,В. Татаркин \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & М8О-408Б-23 \\
+Репозиторий: & \url{https://github.com/IvanTatarkin/inf-search} \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, 2026
+\end{center}
+\end{titlepage}
+
+\pagebreak
+\CWHeader{Лабораторная работа \textnumero 2 \enquote{Поисковый робот}}
+
+\section{Задание}
+Написать поисковый робот --- компонент обкачки документов. Единственный аргумент --- путь до yaml-конфига с секциями db (данные для базы) и logic (задержка между обкачкой страниц и др.). Сохранять в базе документы с полями: нормализованный url, «сырой» текст документа, название источника, дата обкачки (Unix timestamp). Робота можно остановить в любой момент, при повторном запуске он продолжает с того документа, на котором остановился. Периодически робот переобкачивает документы, которые уже есть в базе, но только если они изменились.
+
+\section{Метод решения}
+Робот написан на Python (requests, PyYAML, psycopg). База --- распределённая реляционная СУБД PostgreSQL 17: основной узел и потоковая реплика (раздел 2.4). Запуск: сначала pgcluster/start\_cluster.ps1 (поднимает оба узла), затем python crawler.py config.yaml.
+
+\subsection{Конфигурация}
+\begin{quote}\footnotesize\ttfamily\raggedright
+db:\\
+  dsn: "host=127.0.0.1 port=5440 dbname=ir user=postgres"\\
+  replica\_dsn: "host=127.0.0.1 port=5441 dbname=ir user=postgres"\\
+  sqlite\_path: data/crawl.db\\
+\mbox{}\\
+logic:\\
+  delay: 0.25\\
+  timeout: 30\\
+  retries: 3\\
+  user\_agent: "MAI-IR-crawler/1.0\\
+    (https://github.com/toshunster/MAI-IR; student course project)"\\
+  recrawl\_after\_days: 7\\
+\mbox{}\\
+sources:\\
+  wikipedia:\\
+    enabled: true\\
+    name: ru.wikipedia\\
+    api: https://ru.wikipedia.org/w/api.php\\
+    delay: 0.3\\
+    batch: 50\\
+    max\_docs: 24000\\
+    min\_bytes: 4000\\
+    max\_depth: 3\\
+    seed\_categories:\\
+      - "Категория:История России"\\
+      - "Категория:Военная история"\\
+      - "Категория:Древний мир"\\
+      - "Категория:Средние века"\\
+      - "Категория:Новое время"\\
+      - "Категория:История Европы"\\
+\mbox{}\\
+  historyru:\\
+    enabled: true\\
+    name: history.ru\\
+    sitemaps:\\
+      - https://history.ru/sitemap1.xml\\
+      - https://history.ru/sitemap2.xml\\
+    include\_prefixes:\\
+      - https://history.ru/read/articles/\\
+      - https://history.ru/read/biographies/\\
+      - https://history.ru/encyclopedia/\\
+    max\_docs: 9000
+\end{quote}
+\subsection{Схема базы данных}
+\begin{itemize}
+\item \textbf{documents} --- url (нормализованный, первичный ключ), source (название источника), title, raw (сырой документ, сжатый zlib), raw\_size, fetched\_at (Unix timestamp), version (номер ревизии Википедии), etag, last\_modified, content\_hash (SHA-1 выделенного текста).
+\item \textbf{frontier} --- очередь обкачки: url, source, seq (порядок), status (0 --- ждёт, 1 --- скачан, 2 --- ошибка/пустой), extra (pageid для Википедии).
+\item \textbf{wiki\_cats} --- состояние обхода дерева категорий Википедии (категория, глубина, обработана ли).
+\item \textbf{state} --- флаги («очередь уже построена» и т. п.).
+\end{itemize}
+\subsection{Алгоритм}
+\begin{enumerate}
+\item Построение очереди. Википедия: обход дерева категорий в ширину (API generator=categorymembers), статьи длиной не менее min\_bytes добавляются в frontier, подкатегории --- в wiki\_cats. history.ru: скачиваются sitemap-файлы, URL нужных разделов добавляются в frontier в порядке приоритета префиксов.
+\item Обкачка: берутся необработанные URL из frontier в порядке seq. Википедия --- пачками по 50 статей одним запросом к API (prop=revisions, rvprop=content|ids); history.ru --- по одной странице. Документ и отметка в очереди записываются в одной транзакции.
+\item Задержка: перед каждым запросом выдерживается пауза logic.delay (для Википедии --- своя). На ответы 429/5xx --- повтор с паузой Retry-After или экспоненциальной.
+\item Переобкачка: документы старше recrawl\_after\_days проверяются. Википедия --- пачкой узнаётся lastrevid (prop=info); текст качается только для статей с изменившейся ревизией. HTML --- условный запрос If-None-Match / If-Modified-Since; при ответе 200 сравнивается SHA-1 выделенного текста статьи (а не всей страницы --- в HTML меняются счётчики просмотров и блоки «Популярное»). Документ перезаписывается только при изменении, иначе обновляется лишь дата проверки.
+\item Остановка: Ctrl+C в любой момент. Всё состояние (очередь, обход категорий, флаги) хранится в базе, поэтому повторный запуск продолжает с первого необработанного документа.
+\item Источники обкачиваются параллельно --- по потоку на источник (разные сайты), у каждого своё соединение с базой.
+\end{enumerate}
+Нормализация URL: схема и хост --- в нижний регистр, без «www.», без порта по умолчанию и фрагмента (\#\ldots{}), единое percent-кодирование пути (кириллица и \%D0\%\ldots{} дают одинаковый URL), схлопывание повторных «/», без завершающего «/», параметры запроса отсортированы.
+
+\subsection{Распределённая база данных}
+Используется PostgreSQL 17.7 из двух узлов с потоковой (streaming) репликацией:
+
+\begin{itemize}
+\item \textbf{Основной узел (primary), порт 5440} --- принимает все записи робота (db.dsn в конфиге). Каждое изменение сначала пишется в журнал упреждающей записи WAL.
+\item \textbf{Реплика (hot standby), порт 5441} --- создана копированием основного узла (pg\_basebackup) и постоянно получает от него поток WAL через слот репликации replica1, применяя изменения. Хранит полную копию данных, принимает только чтение (db.replica\_dsn).
+\item \textbf{Распределение нагрузки} --- запись идёт на основной узел, а массовое чтение (выгрузка корпуса для ЛР3/ЛР5, статистика для отчёта) --- с реплики, не нагружая основной узел.
+\item \textbf{Отказоустойчивость} --- при отказе основного узла реплику можно повысить до основного (pg\_ctl promote): данные не теряются, кроме ещё не переданного хвоста WAL.
+\item \textbf{Репликация асинхронная} --- основной узел не ждёт подтверждения от реплики, поэтому запись быстрая, но реплика может отставать на доли секунды. Для гарантии сохранности можно включить синхронную репликацию (synchronous\_standby\_names), ценой задержки каждой транзакции.
+\end{itemize}
+Работа с БД вынесена в модуль db.py: тонкая обёртка над psycopg с тем же интерфейсом, что использовал робот (execute с параметрами, транзакции BEGIN/COMMIT), и схемой таблиц. Корпус, скачанный при первой версии робота (SQLite), перенесён в PostgreSQL скриптом pgcluster/migrate\_sqlite.py командой COPY с сохранением порядка документов.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}}
+\hline
+\textbf{Реплика} & \textbf{Состояние} & \textbf{Режим} & \textbf{Отставание (sent $-$ replay)} \\
+\hline
+\endhead
+walreceiver & streaming & async & 0 байт \\
+\hline
+\end{longtable}
+\end{center}
+Реплика в режиме восстановления (только чтение): pg\_is\_in\_recovery() = true.
+
+\section{Результаты}
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}}
+\hline
+\textbf{Источник} & \textbf{Документов} & \textbf{Сырые данные} & \textbf{В базе (zlib)} & \textbf{Время работы (с построением очереди)} & \textbf{Док./мин} \\
+\hline
+\endhead
+ru.wikipedia & 24 000 & 593,1 МБ & 174,9 МБ & 40 мин & 600 \\
+\hline
+history.ru & 9 000 & 4 660,1 МБ & 862,2 МБ & 63 мин & 144 \\
+\hline
+\end{longtable}
+\end{center}
+У Википедии большая часть времени --- обход $\approx$2 000 категорий (по запросу на категорию); сами статьи скачиваются пачками по 50 и заняли $\approx$25 минут. У history.ru время определяется задержкой и временем ответа сервера ($\approx$0,4 с на страницу $\approx$450 КБ).
+
+Размер базы ir (на каждом из узлов): 1 144,7 МБ. Очередь: Википедия --- 25 214 URL (обработано категорий: 2 012 из 7 662), history.ru --- 39 486 URL из sitemap (скачано 9 000). Обкачка ограничена параметром max\_docs.
+
+Проверка продолжения работы после остановки: обкачка прерывалась дважды (при исправлении User-Agent и при изменении задержки) --- после перезапуска робот продолжил с того же места: history.ru --- с первого необкачанного URL, Википедия --- с первой необработанной категории (журналы data/crawl\_part1.log и data/crawl.log).
+
+Проверка переобкачки на реальных данных: робот запущен с recrawl\_after\_days = 0 только для Википедии (data/config\_recrawl\_wiki.yaml). За $\approx$2,5 минуты проверены номера ревизий всех 24 000 статей (480 запросов по 50 статей); перекачаны и обновлены только 7 статей, отредактированных за время обкачки, --- у остальных обновилась лишь дата проверки (журнал data/recrawl\_wiki.log).
+
+\section{Журнал выполнения}
+\begin{itemize}
+\item HTTP 429 от API Википедии: «безымянный» User-Agent нарушает политику Wikimedia. Исправлено указанием User-Agent с адресом проекта; добавлено чтение заголовка Retry-After.
+\item Ошибка: при неудачном запросе категория помечалась обработанной, и её статьи терялись. Исправлено --- категория остаётся в очереди и запрашивается повторно.
+\item Задержка 1 с между запросами к API давала скорость обхода $\approx$1 категория/с ($\approx$1,5 ч на всю очередь). Wikimedia допускает последовательные запросы без пауз, задержка уменьшена до 0,3 с.
+\item Сравнение HTML-страниц целиком для переобкачки не годится --- меняются счётчики просмотров. Хэш считается по выделенному тексту статьи.
+\item Страницы history.ru весят $\approx$450 КБ (из них $\approx$370 КБ --- встроенный CSS) --- документы хранятся сжатыми zlib ($\approx$ в 6 раз меньше).
+\item Первая версия хранила данные во встроенной SQLite (один файл, один компьютер). По требованию распределённости БД перешёл на PostgreSQL с потоковой репликацией; SQL робота почти не изменился (INSERT OR IGNORE $\rightarrow$ ON CONFLICT DO NOTHING, BLOB $\rightarrow$ BYTEA, плейсхолдеры ? $\rightarrow$ \%s --- в обёртке db.py). Корпус не перекачивался --- перенесён из SQLite.
+\item PostgreSQL под Windows не запускается из каталога с кириллицей в пути («Пользователь»): initdb не находит свои файлы. Решение --- короткие имена Windows 8.3 (C:\textbackslash{}Users\textbackslash{}73B5\textasciitilde{}1\textbackslash{}\ldots{}) в скриптах запуска.
+\end{itemize}
+\section{План тестирования}
+Тестируются: нормализация URL (регистр, www, фрагмент, порт, параметры, кодирование, двойные слэши); сохранение документа со всеми полями; снятие документа с очереди; сохранение очереди и флагов между запусками; логика переобкачки (не изменился / 304 / изменился) --- на подменённом HTTP-клиенте, без сети; распределённая БД --- запись на основном узле появляется на реплике, реплика только для чтения и отклоняет запись, основной узел передаёт WAL (состояние streaming). Тесты работают с отдельной базой ir\_test в том же кластере.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{\textnumero{}} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB2-01 & схема и хост в нижний регистр, без www & пройден \\
+\hline
+LAB2-02 & удаление фрагмента и завершающего / & пройден \\
+\hline
+LAB2-03 & удаление порта по умолчанию & пройден \\
+\hline
+LAB2-04 & сортировка параметров запроса & пройден \\
+\hline
+LAB2-05 & единое percent-кодирование кириллицы & пройден \\
+\hline
+LAB2-06 & двойные слэши в пути & пройден \\
+\hline
+LAB2-07 & URL статьи Википедии по заголовку & пройден \\
+\hline
+LAB2-08 & документ сохраняется: источник, сырой текст (zlib), дата обкачки & пройден \\
+\hline
+LAB2-09 & после сохранения документ снят с очереди (продолжение с места остановки) & пройден \\
+\hline
+LAB2-10 & очередь переживает перезапуск робота & пройден \\
+\hline
+LAB2-11 & флаг «очередь уже заполнена» хранится в базе & пройден \\
+\hline
+LAB2-12 & переобкачка: текст не изменился -> not\_modified & пройден \\
+\hline
+LAB2-13 & переобкачка: ответ 304 -> not\_modified & пройден \\
+\hline
+LAB2-14 & переобкачка: текст изменился -> документ обновлён & пройден \\
+\hline
+LAB2-15 & запись на основном узле появляется на реплике & пройден \\
+\hline
+LAB2-16 & реплика работает в режиме только чтения (hot standby) & пройден \\
+\hline
+LAB2-17 & запись на реплику отклоняется & пройден \\
+\hline
+LAB2-18 & основной узел передаёт WAL реплике (streaming) & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 18 из 18 тест-кейсов. Общий журнал прогона всех тестов --- tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB2-NN).
+
+\section{Выводы}
+Робот выкачал корпус из двух источников в распределённую БД (PostgreSQL, основной узел + реплика), переживает остановку в любой момент и при переобкачке обновляет только изменившиеся документы.
+
+Недостатки: обкачка одного источника однопоточная (скорость history.ru ограничена задержкой и временем ответа $\approx$0,4 с) --- можно использовать асинхронные запросы с ограничением числа одновременных соединений; оба узла БД запущены на одном компьютере --- в реальной системе узлы размещаются на разных машинах; репликация полная (каждый узел хранит все данные), горизонтального разбиения данных (шардирования, например расширением Citus) нет; переключение на реплику при отказе ручное (pg\_ctl promote) --- автоматизируется Patroni; не учитывается robots.txt Crawl-delay и не извлекаются новые ссылки со страниц (очередь строится из sitemap и API) --- для «открытого» обхода нужен разбор ссылок и фильтрация дубликатов; периодичность переобкачки фиксированная --- лучше адаптивная по частоте изменений документа.
+
+\section{Приложения}
+Исходный код лабораторных работ: \url{https://github.com/IvanTatarkin/inf-search}
+
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item crawler.py --- поисковый робот
+\item config.yaml --- конфигурация
+\item db.py --- доступ к распределённой БД, схема таблиц
+\item pgcluster/start\_cluster.ps1, stop\_cluster.ps1 --- запуск/остановка узлов PostgreSQL
+\item pgcluster/migrate\_sqlite.py --- перенос корпуса из SQLite
+\item parsers.py --- выделение текста (для хэша при переобкачке)
+\item tests/run\_tests.py --- автотесты
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание --- README.md.
+
+\begin{thebibliography}{99}
+\bibitem{Kormen}
+Маннинг, Рагхаван, Шютце
+{\itshape Введение в информационный поиск} --- Издательский дом \enquote{Вильямс}, 2011. Перевод с английского: доктор физ.-мат. наук Д.\,А.\, Клюшина --- 528 с. (ISBN 978-5-8459-1623-4 (рус.))
+\bibitem{gost}
+\href{http://www.ifap.ru/library/gost/7052008.pdf}{Список использованных источников оформлять нужно по ГОСТ Р 7.05-2008}
+\end{thebibliography}
+\pagebreak
+\end{document}

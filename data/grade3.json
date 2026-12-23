@@ -1,0 +1,320 @@
+{
+ "plain": {
+  "mode": "plain",
+  "documents": 32828,
+  "tokens": 33363693,
+  "terms": 1053586,
+  "avg_term_length": 9.634,
+  "postings": 73684296,
+  "input_kb": 424322.9,
+  "bytes": 133201118,
+  "sections": {
+   "docs table": 787872,
+   "doc strings": 5939659,
+   "dictionary": 33714752,
+   "postings": 73684296,
+   "term strings": 19074475
+  },
+  "time": 3.997,
+  "build": 2.936,
+  "stem": 0.0,
+  "sort": 0.846,
+  "write": 0.215,
+  "docs_per_s": 8213.9,
+  "header_docs": 32828,
+  "header_terms": 1053586,
+  "stemmed": false
+ },
+ "stem": {
+  "mode": "stemmed",
+  "documents": 32828,
+  "tokens": 33363693,
+  "terms": 556653,
+  "avg_term_length": 8.536,
+  "postings": 57917576,
+  "input_kb": 424322.9,
+  "bytes": 90757429,
+  "sections": {
+   "docs table": 787872,
+   "doc strings": 5939659,
+   "dictionary": 17812896,
+   "postings": 57917576,
+   "term strings": 8299362
+  },
+  "time": 4.48,
+  "build": 2.933,
+  "stem": 1.082,
+  "sort": 0.335,
+  "write": 0.13,
+  "docs_per_s": 7328.1,
+  "header_docs": 32828,
+  "header_terms": 556653,
+  "stemmed": true
+ },
+ "queries": [
+  {
+   "id": "q01",
+   "query": "куликовской битвы",
+   "plain_found": 71,
+   "stem_found": 175,
+   "plain_ms": 0.027,
+   "stem_ms": 0.038,
+   "intersection": 71,
+   "only_stem": 104,
+   "sample_rel_plain": 10,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 9,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q02",
+   "query": "ледового побоища",
+   "plain_found": 23,
+   "stem_found": 84,
+   "plain_ms": 0.007,
+   "stem_ms": 0.01,
+   "intersection": 23,
+   "only_stem": 61,
+   "sample_rel_plain": 10,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 10,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q03",
+   "query": "крещения руси",
+   "plain_found": 149,
+   "stem_found": 359,
+   "plain_ms": 0.012,
+   "stem_ms": 0.018,
+   "intersection": 149,
+   "only_stem": 210,
+   "sample_rel_plain": 7,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 5,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q04",
+   "query": "реформы петра первого",
+   "plain_found": 167,
+   "stem_found": 883,
+   "plain_ms": 0.051,
+   "stem_ms": 0.086,
+   "intersection": 167,
+   "only_stem": 716,
+   "sample_rel_plain": 3,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 4,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q05",
+   "query": "отечественной войны 1812 года",
+   "plain_found": 629,
+   "stem_found": 767,
+   "plain_ms": 0.184,
+   "stem_ms": 0.171,
+   "intersection": 629,
+   "only_stem": 138,
+   "sample_rel_plain": 7,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 8,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q06",
+   "query": "бородинского сражения",
+   "plain_found": 64,
+   "stem_found": 159,
+   "plain_ms": 0.011,
+   "stem_ms": 0.018,
+   "intersection": 64,
+   "only_stem": 95,
+   "sample_rel_plain": 10,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 10,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q07",
+   "query": "смутного времени",
+   "plain_found": 301,
+   "stem_found": 509,
+   "plain_ms": 0.03,
+   "stem_ms": 0.036,
+   "intersection": 301,
+   "only_stem": 208,
+   "sample_rel_plain": 10,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 10,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q08",
+   "query": "полтавской битвы",
+   "plain_found": 76,
+   "stem_found": 166,
+   "plain_ms": 0.014,
+   "stem_ms": 0.02,
+   "intersection": 76,
+   "only_stem": 90,
+   "sample_rel_plain": 8,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 7,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q09",
+   "query": "восстания декабристов",
+   "plain_found": 129,
+   "stem_found": 248,
+   "plain_ms": 0.018,
+   "stem_ms": 0.029,
+   "intersection": 129,
+   "only_stem": 119,
+   "sample_rel_plain": 8,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 7,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q10",
+   "query": "обороны севастополя",
+   "plain_found": 210,
+   "stem_found": 413,
+   "plain_ms": 0.012,
+   "stem_ms": 0.024,
+   "intersection": 210,
+   "only_stem": 203,
+   "sample_rel_plain": 7,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 8,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q11",
+   "query": "взятия казани",
+   "plain_found": 86,
+   "stem_found": 316,
+   "plain_ms": 0.011,
+   "stem_ms": 0.027,
+   "intersection": 86,
+   "only_stem": 230,
+   "sample_rel_plain": 7,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 5,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q12",
+   "query": "ордена святого георгия",
+   "plain_found": 173,
+   "stem_found": 387,
+   "plain_ms": 0.035,
+   "stem_ms": 0.063,
+   "intersection": 173,
+   "only_stem": 214,
+   "sample_rel_plain": 8,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 8,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q13",
+   "query": "петров",
+   "plain_found": 359,
+   "stem_found": 4897,
+   "plain_ms": 0.002,
+   "stem_ms": 0.009,
+   "intersection": 359,
+   "only_stem": 4538,
+   "sample_rel_plain": 8,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 0,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q14",
+   "query": "орлов",
+   "plain_found": 326,
+   "stem_found": 922,
+   "plain_ms": 0.002,
+   "stem_ms": 0.004,
+   "intersection": 326,
+   "only_stem": 596,
+   "sample_rel_plain": 10,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 8,
+   "sample_n_stem": 10
+  },
+  {
+   "id": "q15",
+   "query": "советские политики",
+   "plain_found": 347,
+   "stem_found": 2735,
+   "plain_ms": 0.027,
+   "stem_ms": 0.082,
+   "intersection": 347,
+   "only_stem": 2388,
+   "sample_rel_plain": 1,
+   "sample_n_plain": 10,
+   "sample_rel_stem": 4,
+   "sample_n_stem": 10
+  }
+ ],
+ "quality": {
+  "plain_rel": 114,
+  "plain_n": 150,
+  "plain_p": 0.76,
+  "stem_rel": 103,
+  "stem_n": 150,
+  "stem_p": 0.6866666666666666
+ },
+ "examples": {
+  "plain": [
+   {
+    "query": "куликовской битвы",
+    "found": 71,
+    "ms": 0.03
+   },
+   {
+    "query": "куликовской || ледового",
+    "found": 188,
+    "ms": 0.005
+   },
+   {
+    "query": "куликовской !памятник",
+    "found": 95,
+    "ms": 0.009
+   },
+   {
+    "query": "(крещения || ледового) битвы",
+    "found": 41,
+    "ms": 0.01
+   }
+  ],
+  "stem": [
+   {
+    "query": "куликовской битвы",
+    "found": 175,
+    "ms": 0.037
+   },
+   {
+    "query": "куликовской || ледового",
+    "found": 472,
+    "ms": 0.006
+   },
+   {
+    "query": "куликовской !памятник",
+    "found": 123,
+    "ms": 0.013
+   },
+   {
+    "query": "(крещения || ледового) битвы",
+    "found": 312,
+    "ms": 0.021
+   }
+  ]
+ }
+}

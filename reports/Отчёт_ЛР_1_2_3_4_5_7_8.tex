@@ -1,0 +1,1326 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}
+\usepackage[a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{2}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.3em}
+\setlength{\tabcolsep}{2.5pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\onehalfspacing
+\captionsetup{labelformat=empty}
+\sloppy
+\emergencystretch=2em
+\begin{document}
+\begin{titlepage}
+\centering
+{\large Министерство науки и высшего образования Российской Федерации}\\[0.4em]
+{\large Московский авиационный институт}\\[0.3em]
+(национальный исследовательский университет)\\[3.2cm]
+{\large Курс «Информационный поиск»}\\[1.2cm]
+{\LARGE\bfseries Отчёт о выполнении лабораторных работ}\\[0.4em]
+{\LARGE\bfseries № 1, 2, 3, 4, 5, 7, 8}\\[1.2cm]
+{\large Тема корпуса: «История»}\\[3.2cm]
+\begin{flushright}
+Студент: \underline{\hspace{7cm}} (ФИО)\\[0.5em]
+Группа: \underline{\hspace{4cm}}\\[0.5em]
+Преподаватель: \underline{\hspace{7cm}}
+\end{flushright}
+\vfill
+Москва, 2026
+\end{titlepage}
+\tableofcontents
+\newpage
+\section*{График выполнения лабораторных работ}
+\addcontentsline{toc}{section}{График выполнения лабораторных работ}
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.0727\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3818\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1697\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1333\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2424\dimexpr\textwidth-10\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Лабораторная работа} & \textbf{Дата сдачи} & \textbf{Оценка} & \textbf{Подпись преподавателя} \\
+\hline
+\endhead
+1 & Добыча корпуса документов &  &  &  \\
+\hline
+2 & Поисковый робот &  &  &  \\
+\hline
+3 & Токенизация &  &  &  \\
+\hline
+4 & Стемминг &  &  &  \\
+\hline
+5 & Закон Ципфа &  &  &  \\
+\hline
+7 & Булев индекс &  &  &  \\
+\hline
+8 & Булев поиск &  &  &  \\
+\hline
+\end{longtable}
+\end{center}
+\section{Лабораторная работа № 1. Добыча корпуса документов}
+\subsection*{1.1. Задание}
+\addcontentsline{toc}{subsection}{1.1. Задание}
+Проанализировать корпус документов, который будет использован при выполнении остальных лабораторных работ: скачать документы (источников — не менее двух), изучить их характеристики (из чего состоит текст, есть ли мета-информация, какая разметка), выделить текст, найти существующие поисковики по выбранному набору документов, привести примеры запросов и недостатки выдачи. Привести статистику: размер «сырых» документов, количество документов, размер выделенного текста, средний размер документа и средний объём текста.
+
+\subsection*{1.2. Источники данных}
+\addcontentsline{toc}{subsection}{1.2. Источники данных}
+Тема корпуса — история. Использованы ровно два источника с разной разметкой:
+
+\begin{itemize}
+\item \textbf{ru.wikipedia.org} — русская Википедия. Документ — исходный текст статьи в вики-разметке (wikitext), получен через MediaWiki API (action=query, prop=revisions, по 50 статей за запрос). Отбор статей — обход дерева категорий в ширину от категорий «История России», «Военная история», «Древний мир», «Средние века», «Новое время», «История Европы» на глубину до 3; берутся только статьи основного пространства не короче 4 КБ вики-текста (отсекаются заготовки).
+\item \textbf{history.ru} — исторический портал «История.РФ» (Российское военно-историческое общество, Российское историческое общество). Документ — HTML-страница. Источник без вики-разметки. Список страниц берётся из карт сайта sitemap1.xml и sitemap2.xml (≈83 тыс. URL), используются разделы «Статьи» (/read/articles/), «Биографии» (/read/biographies/) и «Российская историческая энциклопедия» (/encyclopedia/).
+\end{itemize}
+Скачивание выполнялось поисковым роботом из ЛР2 (crawler.py, config.yaml); «сырые» документы хранятся в базе data/crawl.db, примеры — в каталоге data/samples/ (по два «сырых» документа и выделенного из них текста на каждый источник).
+
+\subsection*{1.3. Характеристики документов}
+\addcontentsline{toc}{subsection}{1.3. Характеристики документов}
+\subsubsection*{1.3.1. Википедия (wikitext)}
+\addcontentsline{toc}{subsubsection}{1.3.1. Википедия (wikitext)}
+Текст статьи — вики-разметка MediaWiki. Основные элементы: внутренние ссылки [[цель|текст]], шаблоны \{\{…\}\} (карточки-инфобоксы, сноски, языковые пометы \{\{lang-la|…\}\}, навигационные шаблоны), сноски <ref>…</ref>, таблицы \{| … |\}, заголовки разделов == … ==, жирный и курсив через апострофы ('''…''', ''…''), списки (*, \#), изображения [[Файл:…]], категории [[Категория:…]], HTML-теги и сущности (\&nbsp;, <br>), комментарии <!-- -->. Мета-информация: заголовок, идентификатор страницы и номер ревизии (из API), категории, карточка с датами/местами/участниками события, интервики. Служебные хвостовые разделы («Примечания», «Литература», «Ссылки», «См. также») к тексту статьи не относятся.
+
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.7333\dimexpr\textwidth-4\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2667\dimexpr\textwidth-4\tabcolsep\relax\relax}}
+\hline
+\textbf{Элемент разметки (в среднем на статью)} & \textbf{Кол-во} \\
+\hline
+\endhead
+шаблоны \{\{…\}\} & 30,3 \\
+\hline
+ссылки [[…]] & 84,7 \\
+\hline
+сноски <ref> & 14,8 \\
+\hline
+категории & 5,7 \\
+\hline
+заголовки разделов & 7,7 \\
+\hline
+таблицы \{|…|\} & 0,3 \\
+\hline
+\end{longtable}
+\end{center}
+\subsubsection*{1.3.2. history.ru (HTML)}
+\addcontentsline{toc}{subsubsection}{1.3.2. history.ru (HTML)}
+Страница — HTML, сгенерированный на сервере фреймворком Vue (SSR, классы Tailwind CSS). Большая часть «сырого» документа — встроенные стили и скрипты (≈370 КБ CSS на каждой странице), меню, подвал, блоки «Популярное» и т. п. Текст статьи находится в контейнере <div class="hstrf-editor">: заголовок — <h1 class="editor-main-image\_\_title">, анонс — <p class="editor-main-image\_\_announce"> (дублирует первый абзац), далее абзацы <p>, подзаголовки, врезки и подписи к иллюстрациям. Мета-информация: <title>, og:-теги, хлебные крошки (раздел сайта), время чтения, число просмотров, подпись автора статьи энциклопедии, теги.
+
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.7333\dimexpr\textwidth-4\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2667\dimexpr\textwidth-4\tabcolsep\relax\relax}}
+\hline
+\textbf{Характеристика HTML (в среднем на страницу)} & \textbf{Значение} \\
+\hline
+\endhead
+HTML-тегов & 750 \\
+\hline
+объём <style> & 345,4 КБ \\
+\hline
+объём <script> & 118,8 КБ \\
+\hline
+ссылок <a> & 33 \\
+\hline
+изображений <img> & 2,0 \\
+\hline
+\end{longtable}
+\end{center}
+\subsection*{1.4. Выделение текста}
+\addcontentsline{toc}{subsection}{1.4. Выделение текста}
+Для каждого источника написан свой парсер (parsers.py), т. к. разметка принципиально разная.
+
+Вики-разметка (wiki\_to\_text): удаление комментариев и тегов с содержимым (<ref>, <gallery>, <math> и др.); разбор шаблонов с учётом вложенности (сканирование со счётчиком глубины «\{\{»/«\}\}»): большинство шаблонов удаляется, у «текстовых» (lang-xx, нп3, iw, comment…) сохраняется параметр с текстом; удаление таблиц \{| |\}; внутренние ссылки заменяются отображаемым текстом, ссылки на файлы, категории и интервики удаляются (тоже с учётом вложенности — подпись к картинке может содержать ссылки); внешние ссылки [url текст] → текст; удаление апострофной разметки, HTML-тегов, раскрытие HTML-сущностей; заголовки разделов становятся строками текста; обработка прекращается на первом служебном разделе («Примечания», «Литература», «Ссылки»…).
+
+HTML (historyru\_to\_text): потоковый разбор стандартным html.parser; захват текста начинается на <div class="hstrf-editor"> и заканчивается на парном закрывающем теге (глубина вложенности отслеживается); внутри пропускаются script/style/svg/button и анонс; блочные теги дают перевод строки; удаляются URL и служебные строки («На чтение: N минут», «Пройти тест по теме», «Источник обложки: …»). Страницы, где после выделения осталось меньше 20 слов (пустые/служебные), в корпус не включаются.
+
+\subsection*{1.5. Статистика корпуса}
+\addcontentsline{toc}{subsection}{1.5. Статистика корпуса}
+\begin{center}
+\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1437\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1198\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1317\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1377\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1437\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1317\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0958\dimexpr\textwidth-16\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0958\dimexpr\textwidth-16\tabcolsep\relax\relax}}
+\hline
+\textbf{Источник} & \textbf{Документов} & \textbf{«Сырые» данные} & \textbf{Выделенный текст} & \textbf{Ср. размер документа} & \textbf{Ср. объём текста} & \textbf{Ср. слов} & \textbf{Доля текста} \\
+\hline
+\endhead
+ru.wikipedia & 23 964 & 592,2 МБ & 313,6 МБ & 25,3 КБ & 13,4 КБ & 1 037 & 53,0 \% \\
+\hline
+history.ru & 8 864 & 4 597,6 МБ & 111,4 МБ & 531,1 КБ & 12,9 КБ & 1 000 & 2,4 \% \\
+\hline
+Всего & 32 828 & 5 189,8 МБ & 425,0 МБ & 161,9 КБ & 13,3 КБ & 1 027 & 8,2 \% \\
+\hline
+\end{longtable}
+\end{center}
+Документы со слишком коротким текстом исключены: Википедия — 36, history.ru — 136. «Сырые» документы в базе хранятся сжатыми zlib: 1 027,0 МБ вместо 5 189,8 МБ. Длина документов сильно различается: в Википедии от 20 до 43 196 слов, на history.ru от 20 до 19 312 слов.
+
+Наблюдения: у Википедии «сырой» документ компактный (вики-разметка), и текст составляет большую его часть; у history.ru, наоборот, полезный текст — лишь несколько процентов страницы, остальное — оформление. Поэтому хранить такие страницы целесообразно в сжатом виде.
+
+\subsection*{1.6. Существующие поисковики по корпусу}
+\addcontentsline{toc}{subsection}{1.6. Существующие поисковики по корпусу}
+Для обоих источников есть встроенный поиск: поиск Википедии (Special:Search, он же API list=search, движок CirrusSearch/Elasticsearch) и поиск по сайту history.ru (https://history.ru/search?q=…). Также можно использовать Google/Яндекс с ограничением site:ru.wikipedia.org или site:history.ru. Запросы выполнены 18.11.2026, приведены первые результаты выдачи.
+
+\begin{center}
+\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1585\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2805\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2805\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2805\dimexpr\textwidth-8\tabcolsep\relax\relax}}
+\hline
+\textbf{Запрос} & \textbf{Поиск Википедии} & \textbf{Поиск history.ru} & \textbf{Недостатки выдачи} \\
+\hline
+\endhead
+битва при калке & Битва на Калке; Битва на Калке (1380); Кальчик (река); Повесть о битве на Калке & энциклопедия: Битва на Калке; статья: Битва на реке Калке; Калкская битва 1223 года; новость & Википедия: на 2-м месте другая битва (1380 г.); history.ru: две статьи-дубликата энциклопедии \\
+\hline
+причины смуты & Смутное время; Смута годов Дзёкю; Временник Ивана Тимофеева; Основание (роман); Смут, Джордж & статья «Смута»; энциклопедия «Смутное время»; Россия в XVI веке и Смутное время (к ЕГЭ) & Википедия: роман и фамилия «Смут» в топ-5 — совпадение по слову без учёта смысла; «причины» не учитываются \\
+\hline
+кто крестил русь & Русь; Кресты; Украина-Русь; Михаил I (митрополит Киевский); Южная Русь & Шведские крестовые походы на Русь; Древняя Русь и Святая земля; Как Русь победила степь… & Обе системы не находят «Крещение Руси»: «крестил» сопоставляется с «крест», «крестовые», вопросительные слова не отбрасываются — нет понимания вопроса \\
+\hline
+реформы петра 1 & Реформы Петра I; Церковная реформа Петра I; Пётр I; Пётр III & Цена реформ Петра I; биография Пётр I; энциклопедия Пётр I Алексеевич; Пётр I Великий & Хорошо; но Википедия подмешивает «Пётр III» (цифра 1 ≠ I), на history.ru две статьи энциклопедии о Петре I \\
+\hline
+наполеон москва 1812 & Отечественная война 1812 года; Французская оккупация Москвы; Московский пожар (1812) & энциклопедия Наполеон I; Какой прогноз погоды дала Наполеону разведка; Наполеон III; Наполеон II & history.ru ранжирует по совпадению заголовка с «наполеон», игнорируя «москва 1812» — Наполеон II и III нерелевантны \\
+\hline
+ледовое побоище год & Ледовое побоище; Ледовое побоище (монумент); Александр Невский; Музей Ледового побоища & Ледовое побоище (событие); Ход битвы; На пути к битве; Раковорская битва… & Ответ (1242) не выделен; Википедия поднимает памятник и музей — нет учёта намерения \\
+\hline
+\end{longtable}
+\end{center}
+Общие недостатки: слабый учёт морфологии и смысла запроса (вопросительные запросы), дубликаты (на history.ru одна тема представлена и статьёй, и 1–2 статьями энциклопедии), отсутствие сниппетов с ответом, на history.ru — служебная статья о мобильном приложении присутствует в выдаче практически любого запроса.
+
+\subsection*{1.7. Журнал выполнения}
+\addcontentsline{toc}{subsection}{1.7. Журнал выполнения}
+\begin{itemize}
+\item Запросы к API Википедии с «безымянным» User-Agent получили HTTP 429 Too Many Requests. По правилам Wikimedia клиент должен представляться строкой вида «Имя/версия (контакт)» — после исправления User-Agent ошибки прекратились; дополнительно робот выдерживает паузу Retry-After.
+\item На history.ru анонс статьи дублирует первый абзац — элемент editor-main-image\_\_announce пропускается.
+\item Около 370 КБ каждой HTML-страницы — встроенный CSS; хранение без сжатия заняло бы гигабайты, поэтому «сырые» документы сжимаются zlib.
+\item Часть страниц history.ru (новости приложения, служебные) почти не содержит текста — отсеяны по порогу 20 слов.
+\item Внутри статей history.ru есть служебные строки «На чтение: N минут», «Пройти тест по теме», «Источник обложки: URL» — удаляются; URL в тексте давали мусорные токены (обнаружено в ЛР3).
+\item Обход категорий Википедии быстро уходит в смежные темы (история городов, отдельные персоналии); глубина ограничена 3, обход в ширину гарантирует, что сначала берутся статьи ближе к корневым категориям.
+\end{itemize}
+\subsection*{1.8. План тестирования}
+\addcontentsline{toc}{subsection}{1.8. План тестирования}
+Проверяется корректность выделения текста на минимальных примерах каждого элемента разметки: ссылки, оформление, шаблоны (в т.ч. вложенные и «текстовые»), сноски, файлы и категории, таблицы, отрезание служебных разделов, внешние ссылки, комментарии и сущности, списки; для HTML — заголовок, отбрасывание меню/скриптов/анонса, страница без статьи, служебные строки.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB1-01 & вики: ссылки [[a|b]] и [[a]] & пройден \\
+\hline
+LAB1-02 & вики: жирный и курсив & пройден \\
+\hline
+LAB1-03 & вики: шаблоны удаляются, в т.ч. вложенные & пройден \\
+\hline
+LAB1-04 & вики: lang-шаблон оставляет текст & пройден \\
+\hline
+LAB1-05 & вики: сноски <ref> удаляются & пройден \\
+\hline
+LAB1-06 & вики: файлы и категории удаляются & пройден \\
+\hline
+LAB1-07 & вики: таблицы удаляются & пройден \\
+\hline
+LAB1-08 & вики: заголовки, хвостовые разделы отрезаются & пройден \\
+\hline
+LAB1-09 & вики: внешние ссылки & пройден \\
+\hline
+LAB1-10 & вики: комментарии и HTML-сущности & пройден \\
+\hline
+LAB1-11 & вики: маркеры списков & пройден \\
+\hline
+LAB1-12 & html: заголовок статьи & пройден \\
+\hline
+LAB1-13 & html: только тело статьи, без меню/скриптов/анонса & пройден \\
+\hline
+LAB1-14 & html: страница без статьи -> пустой текст, заголовок из <title> & пройден \\
+\hline
+LAB1-15 & html: служебная строка «На чтение» удаляется & пройден \\
+\hline
+LAB1-16 & html: URL и строки «Источник обложки», «Пройти тест» удаляются & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 16 из 16 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB1-NN).
+
+\subsection*{1.9. Выводы}
+\addcontentsline{toc}{subsection}{1.9. Выводы}
+Собран корпус по теме «История» из двух источников: 32 828 документов, 5 189,8 МБ «сырых» данных и 425,0 МБ выделенного текста. Источники сильно различаются по разметке, поэтому для каждого реализован отдельный парсер.
+
+Недостатки и пути улучшения: парсер вики-разметки — эвристический; часть шаблонов, несущих текст (цитаты, даты \{\{дата|…\}\}, нестандартные языковые шаблоны), удаляется, а текст из карточек (инфобоксов) теряется — можно разворачивать шаблоны через API (action=parse) или использовать дампы с готовым текстом (TextExtracts). Отбор статей по дереву категорий даёт тематический дрейф — можно фильтровать по наличию «исторических» категорий у самой статьи. На history.ru часть статей энциклопедии короткие (десятки–сотни слов), а одна тема дублируется в разных разделах — стоит удалять почти-дубликаты (шинглы, MinHash).
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item parsers.py — парсеры вики-разметки и HTML
+\item extract\_corpus.py — выделение текста и статистика
+\item crawler.py, config.yaml — скачивание (ЛР2)
+\item tests/run\_tests.py — автотесты
+\item data/samples/ — примеры документов
+\item data/stats.json — статистика
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 2. Поисковый робот}
+\subsection*{2.1. Задание}
+\addcontentsline{toc}{subsection}{2.1. Задание}
+Написать поисковый робот — компонент обкачки документов. Единственный аргумент — путь до yaml-конфига с секциями db (данные для базы) и logic (задержка между обкачкой страниц и др.). Сохранять в базе документы с полями: нормализованный url, «сырой» текст документа, название источника, дата обкачки (Unix timestamp). Робота можно остановить в любой момент, при повторном запуске он продолжает с того документа, на котором остановился. Периодически робот переобкачивает документы, которые уже есть в базе, но только если они изменились.
+
+\subsection*{2.2. Метод решения}
+\addcontentsline{toc}{subsection}{2.2. Метод решения}
+Робот написан на Python (requests, PyYAML, psycopg). База — распределённая реляционная СУБД PostgreSQL 17: основной узел и потоковая реплика (раздел 2.4). Запуск: сначала pgcluster/start\_cluster.ps1 (поднимает оба узла), затем python crawler.py config.yaml.
+
+\subsubsection*{2.2.1. Конфигурация}
+\addcontentsline{toc}{subsubsection}{2.2.1. Конфигурация}
+\begin{quote}\footnotesize\ttfamily\raggedright
+db:\\
+  dsn: "host=127.0.0.1 port=5440 dbname=ir user=postgres"\\
+  replica\_dsn: "host=127.0.0.1 port=5441 dbname=ir user=postgres"\\
+  sqlite\_path: data/crawl.db\\
+\mbox{}\\
+logic:\\
+  delay: 0.25\\
+  timeout: 30\\
+  retries: 3\\
+  user\_agent: "MAI-IR-crawler/1.0\\
+    (https://github.com/toshunster/MAI-IR; student course project)"\\
+  recrawl\_after\_days: 7\\
+\mbox{}\\
+sources:\\
+  wikipedia:\\
+    enabled: true\\
+    name: ru.wikipedia\\
+    api: https://ru.wikipedia.org/w/api.php\\
+    delay: 0.3\\
+    batch: 50\\
+    max\_docs: 24000\\
+    min\_bytes: 4000\\
+    max\_depth: 3\\
+    seed\_categories:\\
+      - "Категория:История России"\\
+      - "Категория:Военная история"\\
+      - "Категория:Древний мир"\\
+      - "Категория:Средние века"\\
+      - "Категория:Новое время"\\
+      - "Категория:История Европы"\\
+\mbox{}\\
+  historyru:\\
+    enabled: true\\
+    name: history.ru\\
+    sitemaps:\\
+      - https://history.ru/sitemap1.xml\\
+      - https://history.ru/sitemap2.xml\\
+    include\_prefixes:\\
+      - https://history.ru/read/articles/\\
+      - https://history.ru/read/biographies/\\
+      - https://history.ru/encyclopedia/\\
+    max\_docs: 9000
+\end{quote}
+\subsubsection*{2.2.2. Схема базы данных}
+\addcontentsline{toc}{subsubsection}{2.2.2. Схема базы данных}
+\begin{itemize}
+\item \textbf{documents} — url (нормализованный, первичный ключ), source (название источника), title, raw (сырой документ, сжатый zlib), raw\_size, fetched\_at (Unix timestamp), version (номер ревизии Википедии), etag, last\_modified, content\_hash (SHA-1 выделенного текста).
+\item \textbf{frontier} — очередь обкачки: url, source, seq (порядок), status (0 — ждёт, 1 — скачан, 2 — ошибка/пустой), extra (pageid для Википедии).
+\item \textbf{wiki\_cats} — состояние обхода дерева категорий Википедии (категория, глубина, обработана ли).
+\item \textbf{state} — флаги («очередь уже построена» и т. п.).
+\end{itemize}
+\subsubsection*{2.2.3. Алгоритм}
+\addcontentsline{toc}{subsubsection}{2.2.3. Алгоритм}
+\begin{enumerate}
+\item Построение очереди. Википедия: обход дерева категорий в ширину (API generator=categorymembers), статьи длиной не менее min\_bytes добавляются в frontier, подкатегории — в wiki\_cats. history.ru: скачиваются sitemap-файлы, URL нужных разделов добавляются в frontier в порядке приоритета префиксов.
+\item Обкачка: берутся необработанные URL из frontier в порядке seq. Википедия — пачками по 50 статей одним запросом к API (prop=revisions, rvprop=content|ids); history.ru — по одной странице. Документ и отметка в очереди записываются в одной транзакции.
+\item Задержка: перед каждым запросом выдерживается пауза logic.delay (для Википедии — своя). На ответы 429/5xx — повтор с паузой Retry-After или экспоненциальной.
+\item Переобкачка: документы старше recrawl\_after\_days проверяются. Википедия — пачкой узнаётся lastrevid (prop=info); текст качается только для статей с изменившейся ревизией. HTML — условный запрос If-None-Match / If-Modified-Since; при ответе 200 сравнивается SHA-1 выделенного текста статьи (а не всей страницы — в HTML меняются счётчики просмотров и блоки «Популярное»). Документ перезаписывается только при изменении, иначе обновляется лишь дата проверки.
+\item Остановка: Ctrl+C в любой момент. Всё состояние (очередь, обход категорий, флаги) хранится в базе, поэтому повторный запуск продолжает с первого необработанного документа.
+\item Источники обкачиваются параллельно — по потоку на источник (разные сайты), у каждого своё соединение с базой.
+\end{enumerate}
+Нормализация URL: схема и хост — в нижний регистр, без «www.», без порта по умолчанию и фрагмента (\#…), единое percent-кодирование пути (кириллица и \%D0\%… дают одинаковый URL), схлопывание повторных «/», без завершающего «/», параметры запроса отсортированы.
+
+\subsubsection*{2.2.4. Распределённая база данных}
+\addcontentsline{toc}{subsubsection}{2.2.4. Распределённая база данных}
+Используется PostgreSQL 17.7 из двух узлов с потоковой (streaming) репликацией:
+
+\begin{itemize}
+\item \textbf{Основной узел (primary), порт 5440} — принимает все записи робота (db.dsn в конфиге). Каждое изменение сначала пишется в журнал упреждающей записи WAL.
+\item \textbf{Реплика (hot standby), порт 5441} — создана копированием основного узла (pg\_basebackup) и постоянно получает от него поток WAL через слот репликации replica1, применяя изменения. Хранит полную копию данных, принимает только чтение (db.replica\_dsn).
+\item \textbf{Распределение нагрузки} — запись идёт на основной узел, а массовое чтение (выгрузка корпуса для ЛР3/ЛР5, статистика для отчёта) — с реплики, не нагружая основной узел.
+\item \textbf{Отказоустойчивость} — при отказе основного узла реплику можно повысить до основного (pg\_ctl promote): данные не теряются, кроме ещё не переданного хвоста WAL.
+\item \textbf{Репликация асинхронная} — основной узел не ждёт подтверждения от реплики, поэтому запись быстрая, но реплика может отставать на доли секунды. Для гарантии сохранности можно включить синхронную репликацию (synchronous\_standby\_names), ценой задержки каждой транзакции.
+\end{itemize}
+Работа с БД вынесена в модуль db.py: тонкая обёртка над psycopg с тем же интерфейсом, что использовал робот (execute с параметрами, транзакции BEGIN/COMMIT), и схемой таблиц. Корпус, скачанный при первой версии робота (SQLite), перенесён в PostgreSQL скриптом pgcluster/migrate\_sqlite.py командой COPY с сохранением порядка документов.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2500\dimexpr\textwidth-8\tabcolsep\relax\relax}}
+\hline
+\textbf{Реплика} & \textbf{Состояние} & \textbf{Режим} & \textbf{Отставание (sent − replay)} \\
+\hline
+\endhead
+walreceiver & streaming & async & 0 байт \\
+\hline
+\end{longtable}
+\end{center}
+Реплика в режиме восстановления (только чтение): pg\_is\_in\_recovery() = true.
+
+\subsection*{2.3. Результаты}
+\addcontentsline{toc}{subsection}{2.3. Результаты}
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1667\dimexpr\textwidth-12\tabcolsep\relax\relax}}
+\hline
+\textbf{Источник} & \textbf{Документов} & \textbf{Сырые данные} & \textbf{В базе (zlib)} & \textbf{Время работы (с построением очереди)} & \textbf{Док./мин} \\
+\hline
+\endhead
+ru.wikipedia & 24 000 & 593,1 МБ & 174,9 МБ & 40 мин & 600 \\
+\hline
+history.ru & 9 000 & 4 660,1 МБ & 862,2 МБ & 63 мин & 144 \\
+\hline
+\end{longtable}
+\end{center}
+У Википедии бо́льшая часть времени — обход ≈2 000 категорий (по запросу на категорию); сами статьи скачиваются пачками по 50 и заняли ≈25 минут. У history.ru время определяется задержкой и временем ответа сервера (≈0,4 с на страницу ≈450 КБ).
+
+Размер базы ir (на каждом из узлов): 1 144,7 МБ. Очередь: Википедия — 25 214 URL (обработано категорий: 2 012 из 7 662), history.ru — 39 486 URL из sitemap (скачано 9 000). Обкачка ограничена параметром max\_docs.
+
+Проверка продолжения работы после остановки: обкачка прерывалась дважды (при исправлении User-Agent и при изменении задержки) — после перезапуска робот продолжил с того же места: history.ru — с первого необкачанного URL, Википедия — с первой необработанной категории (журналы data/crawl\_part1.log и data/crawl.log).
+
+Проверка переобкачки на реальных данных: робот запущен с recrawl\_after\_days = 0 только для Википедии (data/config\_recrawl\_wiki.yaml). За ≈2,5 минуты проверены номера ревизий всех 24 000 статей (480 запросов по 50 статей); перекачаны и обновлены только 7 статей, отредактированных за время обкачки, — у остальных обновилась лишь дата проверки (журнал data/recrawl\_wiki.log).
+
+\subsection*{2.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{2.4. Журнал выполнения}
+\begin{itemize}
+\item HTTP 429 от API Википедии: «безымянный» User-Agent нарушает политику Wikimedia. Исправлено указанием User-Agent с адресом проекта; добавлено чтение заголовка Retry-After.
+\item Ошибка: при неудачном запросе категория помечалась обработанной, и её статьи терялись. Исправлено — категория остаётся в очереди и запрашивается повторно.
+\item Задержка 1 с между запросами к API давала скорость обхода ≈1 категория/с (≈1,5 ч на всю очередь). Wikimedia допускает последовательные запросы без пауз, задержка уменьшена до 0,3 с.
+\item Сравнение HTML-страниц целиком для переобкачки не годится — меняются счётчики просмотров. Хэш считается по выделенному тексту статьи.
+\item Страницы history.ru весят ≈450 КБ (из них ≈370 КБ — встроенный CSS) — документы хранятся сжатыми zlib (≈ в 6 раз меньше).
+\item Первая версия хранила данные во встроенной SQLite (один файл, один компьютер). По требованию распределённости БД перешёл на PostgreSQL с потоковой репликацией; SQL робота почти не изменился (INSERT OR IGNORE → ON CONFLICT DO NOTHING, BLOB → BYTEA, плейсхолдеры ? → \%s — в обёртке db.py). Корпус не перекачивался — перенесён из SQLite.
+\item PostgreSQL под Windows не запускается из каталога с кириллицей в пути («Пользователь»): initdb не находит свои файлы. Решение — короткие имена Windows 8.3 (C:\textbackslash{}Users\textbackslash{}73B5\textasciitilde{}1\textbackslash{}…) в скриптах запуска.
+\end{itemize}
+\subsection*{2.5. План тестирования}
+\addcontentsline{toc}{subsection}{2.5. План тестирования}
+Тестируются: нормализация URL (регистр, www, фрагмент, порт, параметры, кодирование, двойные слэши); сохранение документа со всеми полями; снятие документа с очереди; сохранение очереди и флагов между запусками; логика переобкачки (не изменился / 304 / изменился) — на подменённом HTTP-клиенте, без сети; распределённая БД — запись на основном узле появляется на реплике, реплика только для чтения и отклоняет запись, основной узел передаёт WAL (состояние streaming). Тесты работают с отдельной базой ir\_test в том же кластере.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB2-01 & схема и хост в нижний регистр, без www & пройден \\
+\hline
+LAB2-02 & удаление фрагмента и завершающего / & пройден \\
+\hline
+LAB2-03 & удаление порта по умолчанию & пройден \\
+\hline
+LAB2-04 & сортировка параметров запроса & пройден \\
+\hline
+LAB2-05 & единое percent-кодирование кириллицы & пройден \\
+\hline
+LAB2-06 & двойные слэши в пути & пройден \\
+\hline
+LAB2-07 & URL статьи Википедии по заголовку & пройден \\
+\hline
+LAB2-08 & документ сохраняется: источник, сырой текст (zlib), дата обкачки & пройден \\
+\hline
+LAB2-09 & после сохранения документ снят с очереди (продолжение с места остановки) & пройден \\
+\hline
+LAB2-10 & очередь переживает перезапуск робота & пройден \\
+\hline
+LAB2-11 & флаг «очередь уже заполнена» хранится в базе & пройден \\
+\hline
+LAB2-12 & переобкачка: текст не изменился -> not\_modified & пройден \\
+\hline
+LAB2-13 & переобкачка: ответ 304 -> not\_modified & пройден \\
+\hline
+LAB2-14 & переобкачка: текст изменился -> документ обновлён & пройден \\
+\hline
+LAB2-15 & запись на основном узле появляется на реплике & пройден \\
+\hline
+LAB2-16 & реплика работает в режиме только чтения (hot standby) & пройден \\
+\hline
+LAB2-17 & запись на реплику отклоняется & пройден \\
+\hline
+LAB2-18 & основной узел передаёт WAL реплике (streaming) & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 18 из 18 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB2-NN).
+
+\subsection*{2.6. Выводы}
+\addcontentsline{toc}{subsection}{2.6. Выводы}
+Робот выкачал корпус из двух источников в распределённую БД (PostgreSQL, основной узел + реплика), переживает остановку в любой момент и при переобкачке обновляет только изменившиеся документы.
+
+Недостатки: обкачка одного источника однопоточная (скорость history.ru ограничена задержкой и временем ответа ≈0,4 с) — можно использовать асинхронные запросы с ограничением числа одновременных соединений; оба узла БД запущены на одном компьютере — в реальной системе узлы размещаются на разных машинах; репликация полная (каждый узел хранит все данные), горизонтального разбиения данных (шардирования, например расширением Citus) нет; переключение на реплику при отказе ручное (pg\_ctl promote) — автоматизируется Patroni; не учитывается robots.txt Crawl-delay и не извлекаются новые ссылки со страниц (очередь строится из sitemap и API) — для «открытого» обхода нужен разбор ссылок и фильтрация дубликатов; периодичность переобкачки фиксированная — лучше адаптивная по частоте изменений документа.
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item crawler.py — поисковый робот
+\item config.yaml — конфигурация
+\item db.py — доступ к распределённой БД, схема таблиц
+\item pgcluster/start\_cluster.ps1, stop\_cluster.ps1 — запуск/остановка узлов PostgreSQL
+\item pgcluster/migrate\_sqlite.py — перенос корпуса из SQLite
+\item parsers.py — выделение текста (для хэша при переобкачке)
+\item tests/run\_tests.py — автотесты
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 3. Токенизация}
+\subsection*{3.1. Задание}
+\addcontentsline{toc}{subsection}{3.1. Задание}
+Реализовать разбиение текстов документов на токены для последующей индексации. Выработать и описать правила, указать достоинства и недостатки метода, привести неудачно выделенные токены и способы исправления. Привести количество токенов, среднюю длину токена, время выполнения, зависимость времени от объёма входных данных, скорость в расчёте на килобайт текста; оценить, оптимальна ли скорость и как её ускорить.
+
+\subsection*{3.2. Метод решения}
+\addcontentsline{toc}{subsection}{3.2. Метод решения}
+Токенизатор написан на C++17 (tokenizer/tokenizer.cpp, по правилам курса STL допускается для токенизации — используется только std::string). Вход — выделенный текст (data/corpus.txt, строка «doc\_id<TAB>текст»), выход — «doc\_id<TAB>токен токен …». Текст декодируется из UTF-8 вручную в массив кодов символов, затем один проход конечным автоматом.
+
+\subsubsection*{3.2.1. Правила}
+\addcontentsline{toc}{subsubsection}{3.2.1. Правила}
+\begin{enumerate}
+\item Токен — максимальная последовательность «словесных» символов: буквы (кириллица, латиница вместе с расширенной, греческий) и цифры.
+\item Соединители внутри токена (только если с обеих сторон словесные символы): дефис «-» — «северо-западный», «по-видимому», «Ту-154»; апостроф «'»/«’» между буквами — «д’Артаньян», «O'Neill»; точка или запятая между цифрами — «3,14», «12.04.1961».
+\item Нормализация: нижний регистр (кириллица, латиница, греческий), «ё» → «е»; удаляются мягкий перенос U+00AD, знак ударения U+0301, символы нулевой ширины.
+\item Всё остальное — разделители: пробелы, пунктуация, тире «—» и «–», кавычки, скобки, символы. Некорректные байты UTF-8 считаются разделителем.
+\end{enumerate}
+Достоинства: простота и предсказуемость, линейное время, сохранение составных слов, моделей техники, дат и десятичных чисел как единых токенов; нормализация «ё» и регистра уменьшает словарь. Недостатки: сокращения и инициалы разбиваются на однобуквенные токены; диапазоны через дефис-минус склеиваются; нет распознавания многословных единиц, e-mail, URL.
+
+\subsection*{3.3. Результаты}
+\addcontentsline{toc}{subsection}{3.3. Результаты}
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.6000\dimexpr\textwidth-4\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4000\dimexpr\textwidth-4\tabcolsep\relax\relax}}
+\hline
+\textbf{Показатель} & \textbf{Значение} \\
+\hline
+\endhead
+Документов & 32 828 \\
+\hline
+Объём входного текста & 425,2 МБ \\
+\hline
+Количество токенов & 33 363 693 \\
+\hline
+Средняя длина токена & 6,13 символа \\
+\hline
+Время токенизации (с записью результата) & 3,15 с \\
+\hline
+Скорость & 135,0 МБ/с \\
+\hline
+Время на 1 КБ текста & 7,23 мкс \\
+\hline
+\end{longtable}
+\end{center}
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2000\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2000\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2000\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2000\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2000\dimexpr\textwidth-10\tabcolsep\relax\relax}}
+\hline
+\textbf{Документов} & \textbf{Объём, МБ} & \textbf{Время, с} & \textbf{Токенов} & \textbf{мкс/КБ} \\
+\hline
+\endhead
+1 641 & 22,3 & 0,152 & 1 741 754 & 6,65 \\
+\hline
+3 282 & 48,6 & 0,332 & 3 782 946 & 6,68 \\
+\hline
+8 207 & 114,7 & 0,790 & 8 935 453 & 6,73 \\
+\hline
+16 414 & 224,3 & 1,539 & 17 563 371 & 6,70 \\
+\hline
+24 621 & 323,5 & 2,239 & 25 328 862 & 6,76 \\
+\hline
+32 828 & 425,2 & 2,874 & 33 363 693 & 6,60 \\
+\hline
+\end{longtable}
+\end{center}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=13cm]{img/tokenizer_time.png}
+\caption*{\textit{Рис. 3.1. Зависимость времени токенизации от объёма текста (без записи результата, лучший из 3 запусков)}}
+\end{figure}
+Время растёт линейно с объёмом входа (удельное время на килобайт практически постоянно), что соответствует однопроходному алгоритму O(n).
+
+\subsubsection*{3.3.1. Неудачно выделенные токены}
+\addcontentsline{toc}{subsubsection}{3.3.1. Неудачно выделенные токены}
+\begin{center}
+\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2812\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3750\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3438\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{Проблема} & \textbf{Примеры из корпуса (частота)} & \textbf{Как исправить} \\
+\hline
+\endhead
+Смешение алфавитов: римские цифры, набранные кириллической «х» (хiх = XIX, хviii), латинская буква с ударением в русском слове (Сéнека); корректные случаи вроде «y-хромосомная» попадают сюда же & «y-хромосомная» (149), «y-хромосомную» (131), «y-хромосомные» (110), «хiх» (87), «i-го» (60), «y-хромосомной» (56), «ii-го» (46), «хviii» (43) & Распознавать римские числа с буквами-двойниками (х→x, і→i) отдельным правилом; в словах с преобладанием кириллицы заменять латинские двойники на кириллицу; раскладывать é по NFD и удалять ударение \\
+\hline
+Цепочки через дефис: номера ISBN из библиографии («5-89208-054-4»), диапазоны «1920-е-1950-е»; топонимы «сен-жермен-де-пре» при этом выделяются верно & «5-89208-054-4» (34), «сен-жермен-де-пре» (23), «сент-женевьев-де-буа» (22), «5-8291-0756-2» (21), «рио-де-ла-плата» (11), «сен-жермен-ан-ле» (10) & Распознавать ISBN отдельным шаблоном (или вырезать при выделении текста); не склеивать по дефису числа и римские цифры \\
+\hline
+Числа через точку/запятую: «1,5» корректно, но шифр специальности ВАК «07.00.02» и перечисления «1,2,3» без пробелов тоже склеиваются & «1,5» (1 055), «2,5» (773), «3,5» (470), «4,5» (334), «1,2» (307) & Склеивать запятую между цифрами только при одной группе цифр после неё \\
+\hline
+Сокращения и инициалы: «т. е.», «н. э.», «А. С. Пушкин» → «т», «е», «н», «э», «а», «с» & однобуквенные токены (в топе словаря «г», «в», «н», «э») & Словарь сокращений, правило «одна буква + точка» → сокращение; склеивать «н. э.» \\
+\hline
+Число слитно с сокращением: «1917г» (=1917 г.), «2го» & «7а» (60), «2а» (45), «1937г» (42), «1а» (36), «4а» (33), «10а» (32) & Разделять «число + г/гг/в/вв» на два токена; отдельные классы токенов для чисел и дат \\
+\hline
+Очень длинные токены — в основном корректные сложные слова, но и технические строки & «административно-территориальная» (644), «административно-территориального» (258), «административно-территориальное» (231), «административно-территориальной» (135) & Ограничение длины токена, разбиение цепочек из транслита/цифр \\
+\hline
+\end{longtable}
+\end{center}
+\subsubsection*{3.3.2. Оптимальна ли скорость и как ускорить}
+\addcontentsline{toc}{subsubsection}{3.3.2. Оптимальна ли скорость и как ускорить}
+Скорость ≈135 МБ/с — на порядок выше скорости чтения с HDD и сравнима с SSD, т. е. токенизация не будет узким местом индексации. Тем не менее её можно ускорить: (1) не декодировать строку в промежуточный массив кодов, а работать прямо по байтам UTF-8 с таблицей классов для первого байта; (2) таблицы перевода регистра вместо ветвлений; (3) отображать файл в память (mmap) вместо построчного fgets; (4) параллелить по документам — токенизация документов независима; (5) не формировать std::string, а сразу передавать токены индексатору.
+
+\subsection*{3.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{3.4. Журнал выполнения}
+\begin{itemize}
+\item Под Windows стандартные потоки открыты в текстовом режиме: вывод получал «\textbackslash{}r\textbackslash{}n», а байт 0x1A на входе считался концом файла. Найдено автотестами, исправлено переводом stdin/stdout в двоичный режим.
+\item Греческие заглавные с диакритикой (Ἀλέξανδρος) не переводились в нижний регистр — добавлены диапазоны греческого расширенного блока.
+\item Длинные документы Википедии (до сотен КБ в одной строке) — строка читается кусками до перевода строки.
+\item PowerShell 5.1 перекодирует данные в конвейере — программы запускаются с перенаправлением файлов.
+\item В словаре нашлись токены вида «14-aprelja-1848-goda-…», «adam-smit-foto-dlya-prezentacii» — это URL из строк «Источник обложки: https://…» на history.ru, разрезанные по «/» и «.». Исправлено на этапе выделения текста (ЛР1): URL и служебные строки удаляются.
+\end{itemize}
+\subsection*{3.5. План тестирования}
+\addcontentsline{toc}{subsection}{3.5. План тестирования}
+Тест-кейсы покрывают каждое правило: регистр, пунктуацию, дефисы, тире, буквенно-цифровые обозначения, апострофы, числа и даты, «ё», удаляемые символы, другие алфавиты, кавычки и скобки, висячие дефисы, пустые входы; формат с doc\_id, статистику, ключ --limit, очень длинную строку, битый UTF-8. Все тесты написаны на C++ (каталог tests/cpp) и делятся на два вида: тесты утилиты командной строки и юнит-тесты отдельных функций. Фреймворк — свой, в одном заголовке tests/cpp/unit.h (макросы TEST, CHECK, CHECK\_EQ, CHECK\_STR), без сторонних библиотек.
+
+\subsubsection*{3.5.1. Тесты утилиты командной строки (C++)}
+\addcontentsline{toc}{subsubsection}{3.5.1. Тесты утилиты командной строки (C++)}
+tests/cpp/test\_tokenizer\_cli.cpp запускает готовую программу bin/tokenizer так же, как её запускает пользователь: вход записывается во временный файл и подаётся через «<», stdout и stderr перенаправляются в файлы (помощник tests/cpp/cli.h). Результат проверяется по токенам: макрос CHECK\_TOKENS разбивает вывод на токены и проверяет их число и каждый токен по отдельности (при ошибке сообщает номер несовпавшего, недостающего или лишнего токена). Номер документа, статистика в stderr и код возврата проверяются отдельно.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB3-01 & простые слова, нижний регистр & пройден \\
+\hline
+LAB3-02 & пунктуация — разделитель & пройден \\
+\hline
+LAB3-03 & дефисные слова & пройден \\
+\hline
+LAB3-04 & тире (—) разделяет & пройден \\
+\hline
+LAB3-05 & буквенно-цифровые обозначения & пройден \\
+\hline
+LAB3-06 & апостроф внутри слова & пройден \\
+\hline
+LAB3-07 & десятичные числа и даты & пройден \\
+\hline
+LAB3-08 & точка в конце числа не склеивается & пройден \\
+\hline
+LAB3-09 & ё -> е & пройден \\
+\hline
+LAB3-10 & мягкий перенос и знак ударения удаляются & пройден \\
+\hline
+LAB3-11 & латиница и греческий & пройден \\
+\hline
+LAB3-12 & кавычки и скобки & пройден \\
+\hline
+LAB3-13 & висячий дефис не входит в токен & пройден \\
+\hline
+LAB3-14 & пустая строка & пройден \\
+\hline
+LAB3-15 & только разделители & пройден \\
+\hline
+LAB3-16 & двойной дефис разделяет & пройден \\
+\hline
+LAB3-17 & doc\_id сохраняется & пройден \\
+\hline
+LAB3-18 & статистика: 3 токена, ср. длина (4+7+4)/3 = 5.000 & пройден \\
+\hline
+LAB3-19 & --limit N & пройден \\
+\hline
+LAB3-20 & очень длинная строка (1.6 МБ) обрабатывается целиком & пройден \\
+\hline
+LAB3-21 & битый UTF-8 — разделитель, без падения & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 21 из 21 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB3-NN).
+
+\subsubsection*{3.5.2. Юнит-тесты на C++}
+\addcontentsline{toc}{subsubsection}{3.5.2. Юнит-тесты на C++}
+Юнит-тесты проверяют отдельные функции токенизатора изнутри (tests/cpp/test\_tokenizer.cpp). Тестовый файл подключает tokenizer.cpp с макросом UNIT\_TEST, который отключает main, поэтому тестируется ровно тот код, что работает в программе. Покрыто: декодирование UTF-8 (1–4 байта, битые и обрезанные последовательности), обратимость encode/decode, классы символов, перевод в нижний регистр (кириллица, ё, латиница, греческий), соединители и удаляемые символы, функция tokenize и её статистика. Результат tokenize также проверяется по токенам (CHECK\_TOKENS).
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+UNIT3-01 & decode: ASCII-символ — 1 байт & пройден \\
+\hline
+UNIT3-02 & decode: кириллица «я» (0xD1 0x8F) — 2 байта, код 1103 & пройден \\
+\hline
+UNIT3-03 & decode: тире «—» — 3 байта, U+2014 & пройден \\
+\hline
+UNIT3-04 & decode: эмодзи — 4 байта, U+1F600 & пройден \\
+\hline
+UNIT3-05 & decode: битое продолжение -> U+FFFD, сдвиг на 1 байт & пройден \\
+\hline
+UNIT3-06 & decode: обрезанный символ в конце строки -> U+FFFD & пройден \\
+\hline
+UNIT3-07 & decode: одиночный байт продолжения 10xxxxxx -> U+FFFD & пройден \\
+\hline
+UNIT3-08 & encode/decode: обратимость для 1-4-байтовых символов & пройден \\
+\hline
+UNIT3-09 & is\_letter: буквы разных алфавитов & пройден \\
+\hline
+UNIT3-10 & is\_letter / is\_word: не буквы & пройден \\
+\hline
+UNIT3-11 & lower: нижний регистр и ё -> е & пройден \\
+\hline
+UNIT3-12 & соединители и удаляемые символы & пройден \\
+\hline
+UNIT3-13 & tokenize: фраза режется на отдельные токены & пройден \\
+\hline
+UNIT3-14 & tokenize: пунктуация разделяет слова & пройден \\
+\hline
+UNIT3-15 & tokenize: составные слова через дефис & пройден \\
+\hline
+UNIT3-16 & tokenize: висячие и двойные дефисы, тире & пройден \\
+\hline
+UNIT3-17 & tokenize: числа с точкой/запятой и апостроф & пройден \\
+\hline
+UNIT3-18 & tokenize: мягкий перенос и ударение не разрывают слово & пройден \\
+\hline
+UNIT3-19 & tokenize: статистика — число токенов и символов & пройден \\
+\hline
+UNIT3-20 & tokenize: пустая строка и одни разделители & пройден \\
+\hline
+UNIT3-21 & tokenize: длинная строка (100 000 слов) & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 21 из 21 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором UNIT3-NN).
+
+\subsection*{3.6. Выводы}
+\addcontentsline{toc}{subsection}{3.6. Выводы}
+Реализован токенизатор на C++: 33 363 693 токенов, средняя длина 6,13 символа, линейная зависимость времени от объёма. Основные недостатки — обработка сокращений, инициалов, диапазонов и смешанных алфавитов; их исправление требует словарей сокращений и отдельных правил для чисел и дат.
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item tokenizer/tokenizer.cpp — токенизатор
+\item analyze.py — прогон и замеры
+\item tests/cpp/test\_tokenizer\_cli.cpp — тесты утилиты на C++
+\item tests/cpp/test\_tokenizer.cpp — юнит-тесты на C++
+\item tests/cpp/unit.h, tests/cpp/cli.h — фреймворк тестов и запуск утилит
+\item build\_and\_test.ps1 / .sh — сборка и все тесты
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 4. Стемминг}
+\subsection*{4.1. Задание}
+\addcontentsline{toc}{subsection}{4.1. Задание}
+Добавить в поисковую систему поиск без учёта словоформ. Для оценки «удовлетворительно» достаточно стемминга (лемматизация даёт более высокую оценку). Стемминг можно делать при индексации или при выполнении запроса. В отчёте нужна оценка качества: стало ли лучше, на каких запросах стало хуже и почему.
+
+\subsection*{4.2. Метод}
+\addcontentsline{toc}{subsection}{4.2. Метод}
+Реализован стеммер Портера для русского языка в редакции Snowball (common/stemmer.h, без STL). На вход подаётся термин, уже приведённый токенизатором к нижнему регистру, с заменой «ё» на «е». Слова не из кириллицы (латиница, числа) не изменяются. Внутри слова выделяются области RV, R1 и R2, затем по очереди отсекаются самое длинное подходящее окончание: деепричастие, возвратная частица, прилагательное с причастием, глагол или существительное, затем «и», суффикс «ость» и «нн»/«ь».
+
+Стемминг включён на этапе индексации: indexer --stem приводит каждый термин к основе и объединяет списки документов терминов с одной основой. При поиске по такому индексу (флаг в заголовке файла) те же правила применяются к словам запроса. Обычный индекс сохраняется отдельно, чтобы сравнивать выдачу.
+
+\subsection*{4.3. Результаты}
+\addcontentsline{toc}{subsection}{4.3. Результаты}
+Словарь корпуса сократился с 1 053 586 терминов до 556 653 основ (52,8 \% от исходного). Списков вхождений стало 57 917 576 вместо 73 684 296. Файл индекса уменьшился с 127,0 МБ до 86,6 МБ. Само стеммирование словаря заняло 1.082 с при полном проходе за 4.480 с.
+
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.4194\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2903\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2903\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{} & \textbf{Без стемминга} & \textbf{Со стеммингом} \\
+\hline
+\endhead
+Терминов & 1 053 586 & 556 653 \\
+\hline
+Списков документов & 73 684 296 & 57 917 576 \\
+\hline
+Средняя длина термина, символов & 9,63 & 8,54 \\
+\hline
+Размер индекса & 127,0 МБ & 86,6 МБ \\
+\hline
+Время построения, с & 3,997 & 4,480 \\
+\hline
+\end{longtable}
+\end{center}
+Качество сравнивалось на 15 запросах по истории (eval/queries.tsv). Булев поиск не ранжирует документы, поэтому DCG, NDCG и ERR здесь неприменимы: у всех найденных документов один и тот же «ранг». Считалась точность множества найденных документов. Полной разметки корпуса нет, поэтому из каждой выдачи взята воспроизводимая случайная выборка по 10 документов (eval/make\_sample.py), а релевантность определена ключевыми словами из условия запроса (заголовок и фрагмент текста).
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.3459\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1635\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1635\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1635\dimexpr\textwidth-10\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1635\dimexpr\textwidth-10\tabcolsep\relax\relax}}
+\hline
+\textbf{Запрос} & \textbf{Найдено без} & \textbf{Найдено со} & \textbf{Точность без} & \textbf{Точность со} \\
+\hline
+\endhead
+куликовской битвы & 71 & 175 & 10/10 & 9/10 \\
+\hline
+ледового побоища & 23 & 84 & 10/10 & 10/10 \\
+\hline
+крещения руси & 149 & 359 & 7/10 & 5/10 \\
+\hline
+реформы петра первого & 167 & 883 & 3/10 & 4/10 \\
+\hline
+отечественной войны 1812 года & 629 & 767 & 7/10 & 8/10 \\
+\hline
+бородинского сражения & 64 & 159 & 10/10 & 10/10 \\
+\hline
+смутного времени & 301 & 509 & 10/10 & 10/10 \\
+\hline
+полтавской битвы & 76 & 166 & 8/10 & 7/10 \\
+\hline
+восстания декабристов & 129 & 248 & 8/10 & 7/10 \\
+\hline
+обороны севастополя & 210 & 413 & 7/10 & 8/10 \\
+\hline
+взятия казани & 86 & 316 & 7/10 & 5/10 \\
+\hline
+ордена святого георгия & 173 & 387 & 8/10 & 8/10 \\
+\hline
+петров & 359 & 4 897 & 8/10 & 0/10 \\
+\hline
+орлов & 326 & 922 & 10/10 & 8/10 \\
+\hline
+советские политики & 347 & 2 735 & 1/10 & 4/10 \\
+\hline
+\end{longtable}
+\end{center}
+По выборке точность 114 из 150 (76,0 \%) без стемминга и 103 из 150 (68,7 \%) со стеммингом. На всех 15 запросах выдача со стеммингом содержит выдачу без стемминга: точные словоформы не теряются, документы только добавляются. Среднее время запроса выросло с 0,030 мс до 0,042 мс — списки основ длиннее.
+
+\subsubsection*{4.3.1. Где стемминг ухудшил выдачу}
+\addcontentsline{toc}{subsubsection}{4.3.1. Где стемминг ухудшил выдачу}
+\begin{itemize}
+\item \textbf{Короткий неоднозначный запрос «петров». }Основа слова «петров» — «петр», поэтому в выдачу попадают документы про Петра I. Число документов выросло с 359 до 4897, в выборке со стеммингом релевантных по фамилии не осталось (0 из 10). Запрос «петрова» при этом даёт другую основу («петров»): алгоритм снимает только одно окончание за шаг, и словоформы одной фамилии не всегда сходятся.
+\item \textbf{«крещения руси» и «взятия казани». }Основа короче и встречается в посторонних словоформах, точность выборки падает (7/10 → 5/10).
+\item \textbf{Запросы с именем события. }«куликовской битвы», «ледового побоища», «бородинского сражения», «смутного времени» почти не теряют точность, а число документов растёт в 2–3 раза: находятся другие падежи тех же слов.
+\item \textbf{«советские политики». }Точность низкая и без стемминга (1/10): булево И двух частых слов набирает документы, где слова просто рядом по тексту. Со стеммингом выборка чуть лучше (4/10), но выдача раздувается с 347 до 2735.
+\end{itemize}
+\subsection*{4.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{4.4. Журнал выполнения}
+\begin{itemize}
+\item Стеммер сверен со словарём Snowball (около 50 тысяч слов). Расхождения остались только на словах с «ё»: её заменяет токенизатор до стемминга, сам стеммер «ё» не трогает.
+\item Слияние списков при индексации делается объединением уже отсортированных doc\_id, без повторного прохода по корпусу.
+\item Для сравнения качества сохранены два индекса: data/index.bin и data/index\_stem.bin. Веб-форма переключает их флажком.
+\end{itemize}
+\subsection*{4.5. План тестирования}
+\addcontentsline{toc}{subsection}{4.5. План тестирования}
+Юнит-тесты проверяют основы по эталону Snowball: прилагательные, глаголы, причастия, существительные, «ость», дефисные слова, латиницу, числа и то, что «ё» не нормализуется внутри стеммера. Отдельные тесты индексатора и поиска проверяют, что словоформы сливаются в одну основу и что запрос другой словоформой находит документ только по индексу со стеммингом.
+
+\subsubsection*{4.5.1. Юнит-тесты стеммера}
+\addcontentsline{toc}{subsubsection}{4.5.1. Юнит-тесты стеммера}
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+UNIT4-01 & прилагательные женского, мужского, среднего рода и мн. числа сходятся & пройден \\
+\hline
+UNIT4-02 & красивый -> красив & пройден \\
+\hline
+UNIT4-03 & красивое -> красив & пройден \\
+\hline
+UNIT4-04 & красивые -> красив & пройден \\
+\hline
+UNIT4-05 & сравнительная степень: сильнее -> сильн & пройден \\
+\hline
+UNIT4-06 & сильный -> сильн & пройден \\
+\hline
+UNIT4-07 & причастие: бегавшая -> бега & пройден \\
+\hline
+UNIT4-08 & глагол: бегал -> бега & пройден \\
+\hline
+UNIT4-09 & деепричастие: бегая -> бег & пройден \\
+\hline
+UNIT4-10 & существительное: война -> войн & пройден \\
+\hline
+UNIT4-11 & войны -> войн & пройден \\
+\hline
+UNIT4-12 & войне -> войн & пройден \\
+\hline
+UNIT4-13 & суффикс ость: новость -> новост & пройден \\
+\hline
+UNIT4-14 & новости -> новост & пройден \\
+\hline
+UNIT4-15 & причастие на -нный: сделанный -> сдела & пройден \\
+\hline
+UNIT4-16 & сделанная -> сдела & пройден \\
+\hline
+UNIT4-17 & фамилия: петров -> петр (перестемминг, зафиксирован) & пройден \\
+\hline
+UNIT4-18 & дефисное слово: по-русски -> по-русск & пройден \\
+\hline
+UNIT4-19 & дефисное имя города не режется & пройден \\
+\hline
+UNIT4-20 & латиница не стеммируется & пройден \\
+\hline
+UNIT4-21 & число не стеммируется & пройден \\
+\hline
+UNIT4-22 & короткие служебные слова не режутся & пройден \\
+\hline
+UNIT4-23 & «ё» стеммер не нормализует (это делает токенизатор) & пройден \\
+\hline
+UNIT4-24 & после замены ё -> е: елка -> елк & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 24 из 24 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором UNIT4-NN).
+
+\subsubsection*{4.5.2. Стемминг в индексе и в поиске}
+\addcontentsline{toc}{subsubsection}{4.5.2. Стемминг в индексе и в поиске}
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB4-01 & стемминг при индексации сливает словоформы в одну основу & пройден \\
+\hline
+LAB4-02 & основ меньше, чем исходных терминов & пройден \\
+\hline
+LAB4-03 & другая словоформа находится только по индексу со стеммингом & пройден \\
+\hline
+LAB4-04 & стемминг сливает битвы и битве & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 4 из 4 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB4-NN).
+
+\subsection*{4.6. Выводы}
+\addcontentsline{toc}{subsection}{4.6. Выводы}
+Стемминг уменьшает словарь почти вдвое и поднимает полноту: все документы, найденные по точной словоформе, остаются в выдаче, добавляются другие формы, Точность по выборке падает с 76,0 \% до 68,7 \%. Главная причина — перестемминг коротких слов, прежде всего «петров» → «петр». Это не лечится отключением стемминга целиком: для фамилий и коротких слов нужен либо список исключений, либо лемматизация с частью речи, либо бонус за точное совпадение словоформы поверх основы. Для запросов из нескольких слов с именем события стемминг полезен и почти не портит точность.
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item common/stemmer.h — стеммер Портера/Snowball
+\item index/indexer.cpp — режим --stem
+\item eval/queries.tsv, eval/make\_sample.py, eval/measure.py — выборка и точность
+\item tests/cpp/test\_stemmer.cpp — юнит-тесты
+\item data/index\_stem.bin — индекс по основам
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 5. Закон Ципфа}
+\subsection*{5.1. Задание}
+\addcontentsline{toc}{subsection}{5.1. Задание}
+Для своего корпуса построить график распределения терминов по частотностям в логарифмической шкале и наложить на него закон Ципфа. Объяснить причины расхождения. Дополнительно — подобрать константы закона Мандельброта и наложить его на график.
+
+\subsection*{5.2. Метод решения}
+\addcontentsline{toc}{subsection}{5.2. Метод решения}
+Термины — токены из ЛР3 (нижний регистр, «ё» → «е», без лемматизации). Частотный словарь строит программа на C++ без STL (zipf/termfreq.cpp): собственная хеш-таблица с открытой адресацией (FNV-1a, коэффициент заполнения ≤ 0,7, удвоение при росте), строки хранятся в арене, сортировка по убыванию частоты — собственная сортировка слиянием. Кроме частоты считается документная частота df. График строит zipf/zipf\_plot.py (matplotlib).
+
+Закон Ципфа: f(r) = C / r. Рассмотрены два варианта константы: C = f(1) (по самому частому термину) и C, подобранная методом наименьших квадратов в логарифмической шкале при наклоне −1. Закон Мандельброта: f(r) = P / (r + ρ)\textasciicircum{}B; ρ подбирается перебором, P и B при каждом ρ — линейной регрессией log f от log(r + ρ). Чтобы хвост из сотен тысяч редких слов не доминировал в МНК, подгонка ведётся по 400 точкам, равномерно распределённым по log r.
+
+\subsection*{5.3. Результаты}
+\addcontentsline{toc}{subsection}{5.3. Результаты}
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.6250\dimexpr\textwidth-4\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3750\dimexpr\textwidth-4\tabcolsep\relax\relax}}
+\hline
+\textbf{Показатель} & \textbf{Значение} \\
+\hline
+\endhead
+Документов & 32 828 \\
+\hline
+Токенов (словоупотреблений) & 33 363 693 \\
+\hline
+Различных терминов & 1 053 586 \\
+\hline
+Терминов, встретившихся 1 раз (hapax) & 533 883 (50,7 \%) \\
+\hline
+Ципф: C = f(1) & 1 562 595 \\
+\hline
+Ципф: C (МНК) & 2 233 771 \\
+\hline
+Мандельброт: P & 7 765 974 \\
+\hline
+Мандельброт: B & 1,129 \\
+\hline
+Мандельброт: ρ & 27,5 \\
+\hline
+Ср. кв. ошибка log f: Ципф C=f(1) / Ципф МНК / Мандельброт & 0,366 / 0,238 / 0,168 \\
+\hline
+\end{longtable}
+\end{center}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=16cm]{img/zipf.png}
+\caption*{\textit{Рис. 5.1. Распределение терминов по частотам (log-log) для всего корпуса, законы Ципфа и Мандельброта}}
+\end{figure}
+Сравнение фактических частот с законами Ципфа (C = f(1)) и Мандельброта на выбранных рангах — от самых частых терминов до хвоста. По закону Ципфа произведение f·r должно быть постоянным и равным C = 1 562 595.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1098\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2683\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1524\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1646\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1524\dimexpr\textwidth-12\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1524\dimexpr\textwidth-12\tabcolsep\relax\relax}}
+\hline
+\textbf{Ранг r} & \textbf{Термин} & \textbf{Частота f} & \textbf{f · r} & \textbf{Ципф C/r} & \textbf{Мандельброт} \\
+\hline
+\endhead
+1 & в & 1 562 595 & 1 562 595 & 1 562 595 & 176 889 \\
+\hline
+2 & и & 1 122 271 & 2 244 542 & 781 298 & 170 134 \\
+\hline
+3 & на & 472 050 & 1 416 150 & 520 865 & 163 850 \\
+\hline
+4 & с & 428 839 & 1 715 356 & 390 649 & 157 990 \\
+\hline
+5 & по & 213 553 & 1 067 765 & 312 519 & 152 513 \\
+\hline
+6 & года & 204 216 & 1 225 296 & 260 432 & 147 383 \\
+\hline
+7 & не & 197 680 & 1 383 760 & 223 228 & 142 569 \\
+\hline
+8 & а & 195 987 & 1 567 896 & 195 324 & 138 043 \\
+\hline
+9 & к & 186 804 & 1 681 236 & 173 622 & 133 781 \\
+\hline
+10 & из & 167 707 & 1 677 070 & 156 260 & 129 760 \\
+\hline
+20 & были & 92 265 & 1 845 300 & 78 130 & 99 366 \\
+\hline
+50 & города & 36 713 & 1 835 650 & 31 252 & 57 175 \\
+\hline
+100 & период & 18 860 & 1 886 000 & 15 626 & 32 592 \\
+\hline
+1 000 & сергей & 3 439 & 3 439 000 & 1 563 & 3 090 \\
+\hline
+10 000 & совершено & 380 & 3 800 000 & 156 & 236 \\
+\hline
+100 000 & балаклея & 19 & 1 900 000 & 16 & 18 \\
+\hline
+1 000 000 & уряжающею & 1 & 1 000 000 & 2 & 1 \\
+\hline
+\end{longtable}
+\end{center}
+Что видно из таблицы: в голове (r ≤ 10) f·r колеблется вокруг C; в середине (r = 100…10 000) f·r равно 1 886 000–3 800 000, т. е. в 1,2–2,4 раза больше C — точки лежат выше прямой Ципфа; в хвосте f·r снова падает (частоты 1–2 у сотен тысяч терминов). Мандельброт хорошо описывает середину и хвост, но сильно занижает первые ранги.
+
+По источникам отдельно: Википедия — 924 455 терминов, 24 555 459 токенов, Мандельброт B = 1.106, ρ = 22.5; history.ru — 399 898 терминов, 8 808 234 токенов, B = 1.061, ρ = 11.5.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=12cm]{img/zipf_wiki.png}
+\caption*{\textit{Рис. 5.2. Википедия}}
+\end{figure}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=12cm]{img/zipf_historyru.png}
+\caption*{\textit{Рис. 5.3. history.ru}}
+\end{figure}
+\subsubsection*{5.3.1. Причины расхождения с законом Ципфа}
+\addcontentsline{toc}{subsubsection}{5.3.1. Причины расхождения с законом Ципфа}
+\begin{itemize}
+\item \textbf{Голова распределения (r ≤ 20). }Самые частые слова — служебные («в», «и», «на», «с», «по»). Здесь закон Ципфа с C = f(1) выполняется неплохо: f·r/C колеблется от 0.68 до 1.44 (таблица). Колебания объясняются свойствами отдельных слов: союз «и» встречается чаще, чем «положено» второму рангу, а предлоги делят между собой близкие частоты.
+\item \textbf{Средняя часть (10² < r < 10⁵). }Данные лежат выше прямой Ципфа: тематическая и содержательная лексика (имена, топонимы, термины — «россии», «войны», «века», «ссср») встречается чаще, чем предсказывает 1/r, а без лемматизации каждое частое слово порождает десяток словоформ, заполняющих средние ранги.
+\item \textbf{Тематичность корпуса. }В исторических текстах аномально часты «год/года», «век», «война», числа-годы и однобуквенные сокращения «г», «н», «э», «в» (т. е., н. э., в.) — это ступеньки и выбросы в голове графика.
+\item \textbf{Хвост (r > 10⁴). }51 \% терминов встречаются один раз (hapax): опечатки, редкие имена, иноязычные слова, числа, сложные слова через дефис. Частоты целые (1, 2, 3…), поэтому хвост — горизонтальные «ступени»: сотни тысяч терминов с одинаковой частотой получают произвольные ранги. Конечный корпус обрезает распределение: слова с ожидаемой частотой меньше 1 не появляются вовсе, а словарь продолжает расти с ростом корпуса (закон Хипса).
+\item \textbf{Отсутствие лемматизации. }Словоформы одного слова («война», «войны», «войне»…) считаются разными терминами: частота слова «размазывается» по нескольким рангам, словарь раздувается до 1 053 586 терминов, форма кривой в средней части искажается.
+\item \textbf{Смесь двух источников. }Корпус — смесь двух текстовых совокупностей с разной длиной документов и стилем (энциклопедия Википедии и публицистика/энциклопедия history.ru); закон Ципфа для смеси выполняется хуже, чем для однородного текста.
+\end{itemize}
+Подобранные константы Мандельброта: P = 7 765 974, B = 1.129, ρ = 27.5. Показатель B = 1.13 означает, что в целом частота убывает чуть круче, чем 1/r (за счёт крутого хвоста). По средней квадратичной ошибке в лог-шкале Мандельброт точнее обоих вариантов закона Ципфа (см. таблицу): он лучше описывает среднюю часть и хвост. Однако сдвиг ρ = 27.5 делает голову кривой плоской: для r = 1 закон Мандельброта даёт 176 889 вместо фактических 1 562 595, т. е. частоты первых служебных слов занижаются. Подгонка ведётся по точкам, равномерным по log r, а в голове их единицы — трёх параметров не хватает, чтобы одновременно описать и голову, и изгиб средней части.
+
+\subsection*{5.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{5.4. Журнал выполнения}
+\begin{itemize}
+\item МНК по всем точкам давал подгонку почти только под хвост (точек с большими рангами на порядки больше) — перешёл к точкам, равномерным по log r.
+\item Сортировка слиянием «пинг-понгом» между двумя буферами: результат после нечётного числа проходов лежит во втором буфере — учтено при выводе, проверено тестом.
+\item Под Windows — двоичный режим stdin/stdout (как в ЛР3).
+\item Юнит-тест UNIT5-07 нашёл недочёт хеш-таблицы: проверка «пора расширяться» выполнялась при каждом вызове add, в том числе для уже известного слова, и таблица удваивалась раньше времени. Исправлено — расширение только при вставке нового термина. Частотный словарь корпуса после исправления совпал с прежним побайтно.
+\end{itemize}
+\subsection*{5.5. План тестирования}
+\addcontentsline{toc}{subsection}{5.5. План тестирования}
+Проверяются: подсчёт частот и df, порядок сортировки (по убыванию частоты, при равенстве — лексикографически), статистика, вход без doc\_id, пустой вход, рост хеш-таблицы на 5000 терминах; изнутри — хеш-функция, коллизии, рехеширование, сортировка. Все тесты написаны на C++ без STL (каталог tests/cpp).
+
+\subsubsection*{5.5.1. Тесты утилиты командной строки (C++)}
+\addcontentsline{toc}{subsubsection}{5.5.1. Тесты утилиты командной строки (C++)}
+tests/cpp/test\_termfreq\_cli.cpp запускает готовую программу bin/termfreq через перенаправление ввода-вывода (помощник tests/cpp/cli.h), разбирает строки выхода «ранг, частота, df, термин» и статистику в stderr.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB5-01 & частоты, df и сортировка по убыванию & пройден \\
+\hline
+LAB5-02 & статистика: документы/токены/термины & пройден \\
+\hline
+LAB5-03 & вход без doc\_id & пройден \\
+\hline
+LAB5-04 & пустой вход & пройден \\
+\hline
+LAB5-05 & рост хеш-таблицы: 5000 терминов по 40 вхождений & пройден \\
+\hline
+LAB5-06 & при равных частотах — лексикографический порядок & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 6 из 6 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB5-NN).
+
+\subsubsection*{5.5.2. Юнит-тесты на C++}
+\addcontentsline{toc}{subsubsection}{5.5.2. Юнит-тесты на C++}
+Юнит-тесты (tests/cpp/test\_termfreq.cpp) подключают termfreq.cpp без main и проверяют структуры данных напрямую, тоже без STL: хеш-функцию FNV-1a по эталонным значениям, подсчёт частоты и df, хранение копий строк в арене, разрешение коллизий в маленькой таблице, рост таблицы (заполнение ≤ 0,7, размер — степень двойки), сохранение частот при рехешировании, порядок сравнения, сортировку слиянием на 0/1/4/5 и 10 000 элементах — в том числе что результат возвращается из нужного буфера.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+UNIT5-01 & FNV-1a: эталонные значения & пройден \\
+\hline
+UNIT5-02 & FNV-1a: похожие слова дают разные хеши & пройден \\
+\hline
+UNIT5-03 & add: повтор слова увеличивает частоту, не создаёт копию & пройден \\
+\hline
+UNIT5-04 & add: df считает документы, а не вхождения & пройден \\
+\hline
+UNIT5-05 & add: разные слова — разные записи & пройден \\
+\hline
+UNIT5-06 & арена: таблица хранит копию строки, а не указатель на буфер & пройден \\
+\hline
+UNIT5-07 & коллизии: в маленькой таблице все слова находятся & пройден \\
+\hline
+UNIT5-08 & рост: заполнение не превышает 0,7, размер — степень двойки & пройден \\
+\hline
+UNIT5-09 & рехеширование сохраняет частоты и df & пройден \\
+\hline
+UNIT5-10 & before: по убыванию частоты, при равенстве — по алфавиту & пройден \\
+\hline
+UNIT5-11 & merge\_sort: 0 и 1 элемент & пройден \\
+\hline
+UNIT5-12 & merge\_sort: результат в нужном буфере (нечётное и чётное число проходов) & пройден \\
+\hline
+UNIT5-13 & merge\_sort: 10 000 случайных записей — упорядочены, ничего не потеряно & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 13 из 13 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором UNIT5-NN).
+
+\subsection*{5.6. Выводы}
+\addcontentsline{toc}{subsection}{5.6. Выводы}
+Распределение терминов корпуса в целом следует закону Ципфа (в log-log — почти прямая с наклоном около −1 на шести порядках рангов), но с систематическими отклонениями: средняя часть лежит выше прямой (тематическая лексика, словоформы), хвост обрывается круче (hapax, конечность корпуса). Закон Мандельброта с подобранными P, B, ρ точнее в целом, но занижает голову. Для улучшения: лемматизация, нормализация чисел и сокращений, удаление остатков разметки; подгонку можно делать методом максимального правдоподобия вместо МНК в лог-шкале.
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item zipf/termfreq.cpp — частотный словарь (без STL)
+\item zipf/zipf\_plot.py — графики и подгонка
+\item tests/cpp/test\_termfreq\_cli.cpp — тесты утилиты на C++
+\item tests/cpp/test\_termfreq.cpp — юнит-тесты на C++
+\item tests/cpp/unit.h, tests/cpp/cli.h — фреймворк тестов и запуск утилит
+\item analyze.py — полный прогон
+\item data/freq.tsv — частотный словарь
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 7. Булев индекс}
+\subsection*{7.1. Задание}
+\addcontentsline{toc}{subsection}{7.1. Задание}
+Построить булев индекс корпуса: для каждого термина — список документов, в которых он встречается. Структуры данных свои, без STL и без готовых индексов. Индекс должен строиться по корпусу в десятки тысяч документов и использоваться поиском из ЛР8.
+
+\subsection*{7.2. Метод}
+\addcontentsline{toc}{subsection}{7.2. Метод}
+Индексатор (index/indexer.cpp) читает выход токенизатора (doc\_id и токены) и таблицу документов docs.tsv. Термины складываются в хеш-таблицу с открытой адресацией и хешем FNV-1a. Список doc\_id каждого термина пополняется только если документ ещё не последний в списке: за один проход списки получаются отсортированными и без повторов. Словарь сортируется слиянием по байтам термина — так по нему можно искать двоичным поиском. Файл пишется в своём формате IRBI (index/index\_format.h): заголовок, таблица документов, строки заголовков и URL, словарь, списки doc\_id, строки терминов. Числа — little-endian фиксированной ширины, смещения 64-битные.
+
+\subsection*{7.3. Результаты}
+\addcontentsline{toc}{subsection}{7.3. Результаты}
+Индекс построен по 32 828 документам и 33 363 693 токенам за 3.997 с (8214 документов/с, 106160 КБ/с). В словаре 1 053 586 терминов, средняя длина 9.63 символа, списков вхождений 73 684 296. Размер файла 127,0 МБ.
+
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.6667\dimexpr\textwidth-4\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3333\dimexpr\textwidth-4\tabcolsep\relax\relax}}
+\hline
+\textbf{Секция} & \textbf{Размер} \\
+\hline
+\endhead
+Таблица документов & 0,8 МБ \\
+\hline
+Заголовки и URL & 5,7 МБ \\
+\hline
+Словарь & 32,2 МБ \\
+\hline
+Списки документов & 70,3 МБ \\
+\hline
+Строки терминов & 18,2 МБ \\
+\hline
+Файл целиком & 127,0 МБ \\
+\hline
+\end{longtable}
+\end{center}
+Большая часть файла — списки документов (55,3 \%). Построение словаря заняло 2.936 с, сортировка 0.846 с, запись 0.215 с. Индекс целиком загружается в память: для корпуса в 30 тысяч документов этого достаточно (оценка 3). Для корпуса, который не помещается в память, списки пришлось бы читать с диска по смещениям, формат к этому уже готов: у каждого термина в словаре есть смещение его списка.
+
+\subsection*{7.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{7.4. Журнал выполнения}
+\begin{itemize}
+\item Повтор одного токена внутри документа не должен увеличивать df — список хранит документ один раз, это проверяет тест LAB7-03.
+\item doc\_id в docs.tsv должны идти по возрастанию: иначе двоичный поиск документа был бы неверен, индексатор в этом случае останавливается.
+\item Режим --stem не меняет формат, только ставит флаг в заголовке и пишет основы вместо терминов. Его размер и время — в ЛР4.
+\end{itemize}
+\subsection*{7.5. План тестирования}
+\addcontentsline{toc}{subsection}{7.5. План тестирования}
+На маленьком корпусе из трёх документов утилита indexer строит индекс, тест читает его тем же кодом, что и поиск: число документов, двоичный поиск термина, порядок doc\_id, отсутствие повтора внутри документа, источник, заголовок и URL. Отдельно проверяется ненулевой код возврата, если файла токенов нет.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB7-01 & индекс строится, в заголовке версия и число документов & пройден \\
+\hline
+LAB7-02 & термин находится двоичным поиском, список doc\_id по возрастанию & пройден \\
+\hline
+LAB7-03 & повтор токена в одном документе не увеличивает df & пройден \\
+\hline
+LAB7-04 & у документа сохраняются источник, заголовок и URL & пройден \\
+\hline
+LAB7-05 & нет файла токенов — ненулевой код возврата & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 5 из 5 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB7-NN).
+
+\subsection*{7.6. Выводы}
+\addcontentsline{toc}{subsection}{7.6. Выводы}
+Булев индекс на 32 828 документах строится за 4.0 с и занимает 127,0 МБ. Узкое место по месту — несжатые списки doc\_id (по 4 байта на вхождение). Сжатие списков в эту оценку не входит; формат оставляет под него зарезервированное поле и номер версии. Поиск по готовому индексу выполняется за доли миллисекунды (ЛР8).
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item index/indexer.cpp — построение индекса
+\item index/index\_format.h — формат файла и чтение
+\item tests/cpp/test\_indexer\_cli.cpp — тесты утилиты
+\item data/index.bin — индекс корпуса
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\section{Лабораторная работа № 8. Булев поиск}
+\subsection*{8.1. Задание}
+\addcontentsline{toc}{subsection}{8.1. Задание}
+Выполнять булевы запросы по индексу из ЛР7. Операции: И, ИЛИ, НЕ, скобки. Результат — документы, удовлетворяющие запросу. Нужны два интерфейса: утилита командной строки (запросы из stdin, результат в stdout) и веб-страница с формой и выдачей HTML.
+
+\subsection*{8.2. Метод}
+\addcontentsline{toc}{subsection}{8.2. Метод}
+Запрос разбирается рекурсивным спуском (search/boolean.h), без STL. Приоритет: НЕ выше И, И выше ИЛИ; соседние слова без оператора тоже связаны через И. Слово запроса нормализуется так же, как текст корпуса. Списки doc\_id уже отсортированы, поэтому И — это пересечение двумя указателями, ИЛИ — объединение, НЕ внутри конъюнкции — разность. Полное дополнение до всех документов строится только если отрицание осталось снаружи всего запроса. Утилита search печатает число найденных, время и, в формате full, номер, источник, заголовок и URL.
+
+Веб-интерфейс (search/web.py) — страница с полем запроса и флажком стемминга. Сервер держит два процесса search с уже загруженными индексами и показывает по 50 документов на страницу. Запуск: py search/web.py --port 8080, адрес http://127.0.0.1:8080/.
+
+\subsection*{8.3. Результаты}
+\addcontentsline{toc}{subsection}{8.3. Результаты}
+На индексе корпуса запросы из нескольких операций выполняются за сотые доли миллисекунды: индекс уже в памяти, стоимость — проход по спискам. Примеры на индексе без стемминга:
+
+\begin{center}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.5333\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2333\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2333\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{Запрос} & \textbf{Документов} & \textbf{Время, мс} \\
+\hline
+\endhead
+куликовской битвы & 71 & 0,030 \\
+\hline
+куликовской || ледового & 188 & 0,005 \\
+\hline
+куликовской !памятник & 95 & 0,009 \\
+\hline
+(крещения || ледового) битвы & 41 & 0,010 \\
+\hline
+\end{longtable}
+\end{center}
+По 15 содержательным запросам среднее время 0.030 мс, дольше всех шёл «отечественной войны 1812 года» (0.184 мс, 629 документов). Со стеммингом списки длиннее, время того же порядка (ЛР4).
+
+\subsection*{8.4. Журнал выполнения}
+\addcontentsline{toc}{subsection}{8.4. Журнал выполнения}
+\begin{itemize}
+\item Отрицание «все документы, кроме списка» не материализуется, пока его не с чем пересечь: иначе запрос «!редкое слово» разворачивал бы десятки тысяч номеров слишком рано. Материализация есть только у готового ответа.
+\item Пустой запрос и неизвестный термин — это пустая выдача, а не ошибка. Ошибка — незакрытая скобка и лишняя «)».
+\item Под Windows stdin и stdout переведены в двоичный режим, чтобы UTF-8 не портился переводом строки.
+\end{itemize}
+\subsection*{8.5. План тестирования}
+\addcontentsline{toc}{subsection}{8.5. План тестирования}
+Тесты собирают индекс из трёх документов и гоняют утилиту search: И через пробел и через \&\&, ИЛИ, приоритет И над ИЛИ, скобки, отрицание и двойное отрицание, неизвестный термин, пустой запрос, синтаксические ошибки, замена «ё», ограничение --limit (число найденных не меняется) и формат full с источником, заголовком и URL.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1375\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7063\dimexpr\textwidth-6\tabcolsep\relax\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1562\dimexpr\textwidth-6\tabcolsep\relax\relax}}
+\hline
+\textbf{№} & \textbf{Тест-кейс} & \textbf{Результат} \\
+\hline
+\endhead
+LAB8-01 & пробел между словами — И & пройден \\
+\hline
+LAB8-02 & \&\& — тоже И & пройден \\
+\hline
+LAB8-03 & || — ИЛИ & пройден \\
+\hline
+LAB8-04 & И выше ИЛИ: ледового || куликовской битвы & пройден \\
+\hline
+LAB8-05 & скобки меняют приоритет & пройден \\
+\hline
+LAB8-06 & отрицание снимает документы & пройден \\
+\hline
+LAB8-07 & двойное отрицание & пройден \\
+\hline
+LAB8-08 & отрицание единственного термина — все остальные документы & пройден \\
+\hline
+LAB8-09 & неизвестный термин — пустая выдача & пройден \\
+\hline
+LAB8-10 & пустой запрос — пустая выдача, без ошибки & пройден \\
+\hline
+LAB8-11 & незакрытая скобка — ERROR & пройден \\
+\hline
+LAB8-12 & лишняя закрывающая скобка — ERROR & пройден \\
+\hline
+LAB8-13 & ё в запросе приводится к е & пройден \\
+\hline
+LAB8-14 & --limit ограничивает выдачу, но не число найденных & пройден \\
+\hline
+LAB8-15 & --format full отдаёт источник, заголовок и URL & пройден \\
+\hline
+\end{longtable}
+\end{center}
+Пройдено 15 из 15 тест-кейсов. Общий журнал прогона всех тестов — tests/results.txt (создаётся скриптом build\_and\_test.ps1 / build\_and\_test.sh, тест-кейсы выделены префиксами [PASS]/[FAIL] и идентификатором LAB8-NN).
+
+\subsection*{8.6. Выводы}
+\addcontentsline{toc}{subsection}{8.6. Выводы}
+Булев поиск на готовом индексе отвечает быстрее миллисекунды и покрывает И, ИЛИ, НЕ и скобки и в командной строке, и в веб-форме. Выдача не ранжирована: документ либо подходит, либо нет, поэтому на широких запросах («советские политики», «петров» со стеммингом) пользователь видит сотню и тысячи равноправных документов. Следующий шаг, уже за пределами оценки 3, — координаты слов и текстовое ранжирование, чтобы подъём релевантных документов можно было измерить NDCG.
+
+\subsection*{Приложения}
+\addcontentsline{toc}{subsection}{Приложения}
+Исходные тексты и скрипты (каталог проекта):
+
+\begin{itemize}
+\item search/search.cpp — утилита командной строки
+\item search/boolean.h — разбор запроса и операции над списками
+\item search/web.py — веб-форма
+\item tests/cpp/test\_search\_cli.cpp — тесты утилиты
+\end{itemize}
+Требования к запуску: Python 3.10+ с пакетами requests, pyyaml, matplotlib, numpy (pip install -r requirements.txt); компилятор C++17 (g++ из MinGW-w64 под Windows или g++ под Linux). Сборка и автотесты «с нуля»: build\_and\_test.ps1 (Windows) или build\_and\_test.sh (Linux). Описание — README.md.
+
+\end{document}

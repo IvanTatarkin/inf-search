@@ -1,0 +1,59 @@
+{
+  "sources": {
+    "ru.wikipedia": {
+      "docs": 23964,
+      "raw_bytes": 620917092,
+      "stored_bytes": 183201631,
+      "text_bytes": 328877471,
+      "words": 24858959,
+      "empty": 36,
+      "min_words": 20,
+      "max_words": 43196,
+      "avg_raw_bytes": 25910.41111667501,
+      "avg_text_bytes": 13723.813678851611,
+      "avg_words": 1037.3459772992824,
+      "text_share": 0.5296640650375268,
+      "markup_avg": {
+        "templates": 30.331288599566015,
+        "links": 84.71803538641295,
+        "refs": 14.768152228342514,
+        "categories": 5.723001168419295,
+        "headings": 7.666583208145552,
+        "tables": 0.29928225671841097
+      }
+    },
+    "history.ru": {
+      "docs": 8864,
+      "raw_bytes": 4820977898,
+      "stored_bytes": 893663060,
+      "text_bytes": 116786527,
+      "words": 8860661,
+      "empty": 136,
+      "min_words": 20,
+      "max_words": 19312,
+      "avg_raw_bytes": 543882.8856046931,
+      "avg_text_bytes": 13175.375338447653,
+      "avg_words": 999.6233077617328,
+      "text_share": 0.024224655136554207,
+      "markup_avg": {
+        "tags": 750.3667644404333,
+        "style_bytes": 353716.88763537904,
+        "script_bytes": 121670.76105595668,
+        "links": 32.93761281588448,
+        "images": 2.0
+      }
+    }
+  },
+  "total": {
+    "docs": 32828,
+    "raw_bytes": 5441894990,
+    "stored_bytes": 1076864691,
+    "text_bytes": 445663998,
+    "words": 33719620,
+    "avg_raw_bytes": 165769.92171317167,
+    "avg_text_bytes": 13575.727976117949,
+    "avg_words": 1027.1603509199465,
+    "text_share": 0.0818950014322125
+  },
+  "seconds": 197.5
+}

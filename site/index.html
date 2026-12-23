@@ -1,0 +1,913 @@
+<title>Защита лаб по ИП</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: sticky tab bar (one tab per lab) over a single reading column; each lab = pitch → numbers → demo → how it works → questions → weak spots. */
+:root {
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #16202B;
+  --muted: #586474;
+  --line: #D8DEE5;
+  --accent: #1C6870;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E1EEEF;
+  --good: #2C7449;
+  --good-soft: #E1F1E7;
+  --warn: #8F540B;
+  --warn-soft: #FAEED8;
+  --code-bg: #ECEFF3;
+  --f-display: "Unbounded", "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Golos Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1319; --surface: #151C24; --ink: #E2E7ED; --muted: #94A1B1; --line: #27323E;
+    --accent: #5EB5BE; --accent-ink: #0E1319; --accent-soft: #15313A;
+    --good: #6DC791; --good-soft: #163021; --warn: #E2A752; --warn-soft: #33260F; --code-bg: #1B232D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1319; --surface: #151C24; --ink: #E2E7ED; --muted: #94A1B1; --line: #27323E;
+  --accent: #5EB5BE; --accent-ink: #0E1319; --accent-soft: #15313A;
+  --good: #6DC791; --good-soft: #163021; --warn: #E2A752; --warn-soft: #33260F; --code-bg: #1B232D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top-in { max-width: 920px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding-block: 10px; flex-wrap: wrap; }
+.brand { font: 700 15px/1.2 var(--f-display); letter-spacing: .01em; white-space: nowrap; }
+.brand small { display: block; font: 400 12px/1.3 var(--f-body); color: var(--muted); letter-spacing: 0; }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: thin; }
+nav.tabs a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px;
+  color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap;
+}
+nav.tabs a:hover { color: var(--ink); background: var(--code-bg); }
+nav.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+nav.tabs .cnt { font: 600 11px/1 var(--f-mono); padding: 3px 6px; border-radius: 99px; background: var(--code-bg); color: var(--muted); }
+nav.tabs a[aria-current="page"] .cnt { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); }
+
+main {
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 80px;
+}
+.view { max-width: 920px; margin: 0 auto; display: grid; gap: 34px; }
+.view > * { min-width: 0; }
+
+.lab-head { display: grid; gap: 10px; }
+.lab-no { font: 700 13px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(26px, 4.4vw, 38px)/1.15 var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 700 21px/1.25 var(--f-display); margin: 0 0 14px; text-wrap: balance; }
+h3 { font: 700 17px/1.3 var(--f-body); margin: 22px 0 8px; }
+p { margin: 0 0 12px; max-width: 70ch; }
+.lede { color: var(--muted); font-size: 17px; max-width: 66ch; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { font: 600 12px/1 var(--f-body); padding: 6px 10px; border-radius: 99px; background: var(--code-bg); color: var(--muted); }
+.chip.ok { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+
+.pitch { background: var(--accent-soft); border-radius: var(--r); padding: 18px 20px; }
+.pitch .lbl { font: 700 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.pitch p { font-size: 17px; margin: 0; max-width: none; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.stat { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.stat b { display: block; font: 600 22px/1.2 var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.stat span { font-size: 13px; color: var(--muted); }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 14px; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+ol.steps > li::before { content: counter(s); font: 700 14px/34px var(--f-mono); text-align: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--accent); }
+ol.steps > li > div { min-width: 0; }
+ol.steps p { margin: 4px 0 8px; }
+.say { color: var(--muted); font-size: 15px; }
+.say::before { content: "Сказать: "; font-weight: 600; color: var(--ink); }
+
+.cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--code-bg); overflow: hidden; }
+.cmd code { flex: 1; min-width: 0; padding: 9px 12px; font: 13px/1.5 var(--f-mono); overflow-x: auto; white-space: pre; }
+.cmd button { border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 600 12px var(--f-body); padding: 0 12px; cursor: pointer; }
+.cmd button:hover { color: var(--accent); }
+pre.out { margin: 8px 0 0; padding: 10px 12px; border-left: 3px solid var(--line); font: 12.5px/1.5 var(--f-mono); color: var(--muted); overflow-x: auto; white-space: pre; background: transparent; }
+code.i { font: 0.9em var(--f-mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+td code, th code { font: 13px var(--f-mono); }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+ul.plain li { max-width: 72ch; }
+.formula { font: 600 18px/1.4 var(--f-mono); padding: 12px 16px; background: var(--code-bg); border-radius: 8px; display: inline-block; max-width: 100%; overflow-x: auto; }
+figure { margin: 8px 0 0; }
+figure img { display: block; width: 100%; max-width: 760px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.tc { font: 12px var(--f-mono); color: var(--muted); }
+table.cfg td.line { font: 13px/1.5 var(--f-mono); white-space: pre; color: var(--ink); }
+table.cfg td.line .k { color: var(--accent); }
+table.cfg tr.sec td { background: var(--accent-soft); font-weight: 600; }
+table.cfg td.where { font-size: 13px; color: var(--muted); }
+table.cfg td.where code { font-size: 12px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; overflow-x: auto; }
+
+/* questions */
+.qa-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px var(--f-body); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { color: var(--accent-ink); filter: brightness(1.08); }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+.progress { margin-left: auto; font: 600 13px var(--f-mono); color: var(--muted); }
+.bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin-bottom: 14px; }
+.bar i { display: block; height: 100%; background: var(--good); width: 0; transition: width .3s; }
+.qa-list { display: grid; gap: 8px; }
+.qa { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.qa.known { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.qa input[type=checkbox] { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--good); cursor: pointer; }
+.qa details > summary { cursor: pointer; font-weight: 600; list-style: none; }
+.qa details > summary::-webkit-details-marker { display: none; }
+.qa details > summary::after { content: " · показать ответ"; font-weight: 400; color: var(--accent); font-size: 14px; }
+.qa details[open] > summary::after { content: " · скрыть"; }
+.qa .ans { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.qa .ans p:last-child, .qa .ans ul:last-child { margin-bottom: 0; }
+.qa.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hide-known .qa.known { display: none; }
+
+.weak { display: grid; gap: 10px; }
+.weak > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.weak b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+@media (max-width: 640px) { .weak > div { grid-template-columns: 1fr; } }
+
+.check { display: grid; gap: 8px; }
+.check label { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--good); }
+.check label > span { min-width: 0; }
+.check .cmd { margin-top: 8px; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Защита лаб<small>Информационный поиск · корпус «История»</small></div>
+    <nav class="tabs" aria-label="Лабораторные">
+      <a href="#prep" data-view="prep">Подготовка</a>
+      <a href="#lab1" data-view="lab1">ЛР1 <span class="cnt" data-cnt="lab1"></span></a>
+      <a href="#lab2" data-view="lab2">ЛР2 <span class="cnt" data-cnt="lab2"></span></a>
+      <a href="#lab3" data-view="lab3">ЛР3 <span class="cnt" data-cnt="lab3"></span></a>
+      <a href="#lab5" data-view="lab5">ЛР5 <span class="cnt" data-cnt="lab5"></span></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ======================================================= ПОДГОТОВКА -->
+<section class="view" id="v-prep">
+  <div class="lab-head">
+    <div class="lab-no">Перед защитой</div>
+    <h1>Что сделать до того, как сесть к преподавателю</h1>
+    <p class="lede">Всё запускается из папки проекта <code class="i">Desktop\new_year\inf_search</code> в PowerShell. Отметки сохраняются только в этом браузере.</p>
+    <div class="chips"><span class="chip ok">ЛР1 сдана</span><span class="chip">ЛР2 · ЛР3 · ЛР5 — к защите</span><span class="chip">93 теста, все проходят: ЛР3 и ЛР5 — 59 на C++, ЛР1 и ЛР2 — 34 на Python</span></div>
+  </div>
+
+  <div>
+    <h2>Чек-лист</h2>
+    <div class="check" id="checklist">
+      <label><input type="checkbox" id="c-cluster" data-key="c-cluster"><span><b>Поднять распределённую БД.</b> После перезагрузки компьютера оба узла PostgreSQL выключены — без них робот и тесты не подключатся.
+        <div class="cmd"><code>powershell -ExecutionPolicy Bypass -File pgcluster\start_cluster.ps1</code><button type="button">Копировать</button></div>
+        <pre class="out">основной узел: 127.0.0.1:5440
+реплика:       127.0.0.1:5441
+ walreceiver | 127.0.0.1 | streaming | async</pre></span></label>
+      <label><input type="checkbox" id="c-tests" data-key="c-tests"><span><b>Прогнать сборку и все автотесты</b>, включая юнит-тесты на C++. Должно быть «ИТОГО: 93/93 тестов пройдено».
+        <div class="cmd"><code>powershell -ExecutionPolicy Bypass -File build_and_test.ps1</code><button type="button">Копировать</button></div></span></label>
+      <label><input type="checkbox" id="c-demo" data-key="c-demo"><span><b>Подготовить демо-базу для живого показа робота.</b> Отдельная маленькая база <code class="i">ir_demo</code>, основной корпус не трогается.
+        <div class="cmd"><code>py demo\reset_demo.py</code><button type="button">Копировать</button></div></span></label>
+      <label><input type="checkbox" id="c-report" data-key="c-report"><span><b>Открыть единый отчёт</b> <code class="i">reports\Отчёт_ЛР_1_2_3_5.pdf</code> и вписать на титульном листе ФИО, группу и преподавателя (в .docx, в самом конце — пересборка скриптом затирает ручные правки).</span></label>
+      <label><input type="checkbox" id="c-print" data-key="c-print"><span><b>Распечатать график выполнения</b> (страница 4 отчёта) — на нём ставят отметки о сдаче.</span></label>
+      <label><input type="checkbox" id="c-q" data-key="c-q"><span><b>Пройти вопросы</b> по каждой лабе: открыть вкладку, нажать «Случайный вопрос», ответить вслух, потом раскрыть ответ и отметить выученные.</span></label>
+    </div>
+  </div>
+
+  <div>
+    <h2>Где что лежит</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Файл / папка</th><th>Что это</th><th>ЛР</th></tr></thead>
+      <tbody>
+        <tr><td><code>crawler.py</code>, <code>config.yaml</code></td><td>поисковый робот и его конфиг</td><td>2</td></tr>
+        <tr><td><code>db.py</code>, <code>pgcluster\</code></td><td>доступ к БД, схема таблиц; запуск/остановка узлов PostgreSQL, перенос из SQLite</td><td>2</td></tr>
+        <tr><td><code>parsers.py</code>, <code>extract_corpus.py</code></td><td>выделение текста из вики-разметки и HTML; статистика корпуса</td><td>1</td></tr>
+        <tr><td><code>tokenizer\tokenizer.cpp</code> → <code>bin\tokenizer.exe</code></td><td>токенизатор (C++, STL разрешён)</td><td>3</td></tr>
+        <tr><td><code>zipf\termfreq.cpp</code> → <code>bin\termfreq.exe</code></td><td>частотный словарь (C++ без STL)</td><td>5</td></tr>
+        <tr><td><code>zipf\zipf_plot.py</code></td><td>график Ципфа/Мандельброта, подбор констант</td><td>5</td></tr>
+        <tr><td><code>analyze.py</code></td><td>весь конвейер: выгрузка корпуса → токены → частоты → графики</td><td>1, 3, 5</td></tr>
+        <tr><td><code>tests\run_tests.py</code>, <code>tests\results.txt</code></td><td>тесты ЛР1 и ЛР2 (их код на Python); запускает тесты на C++ и пишет общий журнал</td><td>все</td></tr>
+        <tr><td><code>tests\cpp\</code> → <code>bin\test_*.exe</code></td><td>все тесты ЛР3 и ЛР5 на C++: <code>unit.h</code> (свой мини-фреймворк), <code>cli.h</code> (запуск утилит), <code>test_tokenizer_cli.cpp</code> и <code>test_termfreq_cli.cpp</code> (тесты утилит), <code>test_tokenizer.cpp</code> и <code>test_termfreq.cpp</code> (юнит-тесты)</td><td>3, 5</td></tr>
+        <tr><td><code>demo\</code></td><td>скрипты и примеры для показа на защите</td><td>2, 3, 5</td></tr>
+        <tr><td><code>data\corpus.txt</code>, <code>tokens.txt</code>, <code>freq.tsv</code></td><td>выделенный текст, токены, частотный словарь</td><td>1, 3, 5</td></tr>
+        <tr><td><code>reports\Отчёт_ЛР_1_2_3_5.docx / .pdf</code></td><td>единый отчёт по всем лабам</td><td>все</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div>
+    <h2>Как вести себя на защите</h2>
+    <ul class="plain">
+      <li>Начинай с короткого рассказа «что сделал» — он есть в начале каждой вкладки (блок «Скажи в начале»).</li>
+      <li>Сразу показывай работающую программу: команды для показа проверены и лежат на вкладках, вместе с тем, что должно появиться на экране.</li>
+      <li>Про недостатки говори сам — для каждой лабы есть список «слабых мест» с тем, как их исправить. Критический анализ обязателен по требованиям курса.</li>
+      <li>Если не знаешь точного ответа — объясни идею своими словами и покажи, где это в коде.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================= ЛР1 -->
+<section class="view" id="v-lab1" hidden>
+  <div class="lab-head">
+    <div class="lab-no">Лабораторная № 1</div>
+    <h1>Добыча корпуса документов</h1>
+    <div class="chips"><span class="chip ok">Уже сдана</span><span class="chip">Нужна как основа для ЛР2, ЛР3, ЛР5</span></div>
+  </div>
+  <div class="pitch"><div class="lbl">Скажи в начале</div>
+    <p>Собрал корпус на тему «История» из двух источников с разной разметкой: русская Википедия (вики-разметка, через API) и портал history.ru (обычный HTML). Для каждого написал свой парсер, выделил текст и посчитал статистику: 32 828 документов, 5,2 ГБ сырых данных, 425 МБ текста, около 1000 слов на документ.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>32 828</b><span>документов в корпусе</span></div>
+    <div class="stat"><b>23 964</b><span>из Википедии</span></div>
+    <div class="stat"><b>8 864</b><span>с history.ru</span></div>
+    <div class="stat"><b>5,2 ГБ</b><span>сырые данные</span></div>
+    <div class="stat"><b>425 МБ</b><span>выделенный текст</span></div>
+    <div class="stat"><b>≈1 027</b><span>слов в среднем</span></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Два источника — два парсера</h3>
+    <ul class="plain">
+      <li><b>Вики-разметка</b> (<code class="i">wiki_to_text</code>): шаблоны <code class="i">{{…}}</code> удаляются с учётом вложенности (счётчик глубины скобок), ссылки <code class="i">[[цель|текст]]</code> → «текст», выбрасываются сноски, таблицы, файлы, категории; разбор останавливается на «Примечаниях» и «Литературе».</li>
+      <li><b>HTML history.ru</b> (<code class="i">historyru_to_text</code>): только содержимое <code class="i">div.hstrf-editor</code>; пропускаются скрипты, стили, анонс-дубликат и служебные строки. Полезного текста ≈2% страницы — остальное встроенный CSS.</li>
+      <li>Существующие поисковики: поиск Википедии и поиск history.ru. Пример недостатка — «кто крестил русь» не находит «Крещение Руси».</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Вопросы</h2>
+    <div class="qa-tools" data-lab="lab1"></div>
+    <div class="bar"><i data-bar="lab1"></i></div>
+    <div class="qa-list" data-lab="lab1">
+      <div class="qa" data-id="lab1-1"><input type="checkbox" aria-label="Знаю"><details><summary>Почему два парсера?</summary><div class="ans"><p>У источников принципиально разная разметка: Википедия отдаёт вики-текст (шаблоны, <code class="i">[[ссылки]]</code>, <code class="i">'''жирный'''</code>), history.ru — HTML-страницу, где статья лежит в одном контейнере среди меню и стилей.</p></div></details></div>
+      <div class="qa" data-id="lab1-2"><input type="checkbox" aria-label="Знаю"><details><summary>Как удаляются вложенные шаблоны <code class="i">{{…{{…}}…}}</code>?</summary><div class="ans"><p>Сканированием со счётчиком глубины: «{{» увеличивает глубину, «}}» уменьшает; конструкция закончилась, когда глубина вернулась к нулю. Регулярным выражением вложенность корректно не разобрать.</p></div></details></div>
+      <div class="qa" data-id="lab1-3"><input type="checkbox" aria-label="Знаю"><details><summary>Какая мета-информация есть в документах?</summary><div class="ans"><p>Википедия: заголовок, номер страницы и ревизии, категории, карточки (инфобоксы), интервики. history.ru: <code class="i">&lt;title&gt;</code>, og-теги, хлебные крошки (раздел), время чтения, просмотры, подпись автора, теги.</p></div></details></div>
+      <div class="qa" data-id="lab1-4"><input type="checkbox" aria-label="Знаю"><details><summary>Чем плохи существующие поисковики?</summary><div class="ans"><p>Нет понимания вопроса и слабая морфология: «кто крестил русь» сопоставляется с «крест», «крестовые походы». Дубликаты (на history.ru одна тема в статье и в энциклопедии), служебная статья о приложении в выдаче почти любого запроса.</p></div></details></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= ЛР2 -->
+<section class="view" id="v-lab2" hidden>
+  <div class="lab-head">
+    <div class="lab-no">Лабораторная № 2</div>
+    <h1>Поисковый робот</h1>
+    <div class="chips"><span class="chip warn">К защите</span><span class="chip">Python · PostgreSQL 17 (основной узел + реплика)</span><span class="chip">18 тестов</span></div>
+  </div>
+  <div class="pitch"><div class="lbl">Скажи в начале</div>
+    <p>Написал робота, который получает единственный аргумент — yaml-конфиг. Он строит очередь URL (по дереву категорий Википедии и по sitemap history.ru), скачивает документы с задержкой и сохраняет в распределённую базу PostgreSQL: нормализованный URL, сырой документ, источник и время в Unix timestamp. Его можно остановить в любой момент — состояние лежит в базе, и он продолжит с того же места. При переобкачке он обновляет только изменившиеся документы. База — основной узел и потоковая реплика.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>33 000</b><span>документов скачано</span></div>
+    <div class="stat"><b>40 / 63 мин</b><span>Википедия / history.ru</span></div>
+    <div class="stat"><b>×6</b><span>сжатие zlib (5,2 ГБ → 1 ГБ)</span></div>
+    <div class="stat"><b>7 из 24 000</b><span>статей обновлено при переобкачке</span></div>
+    <div class="stat"><b>2 узла</b><span>:5440 запись · :5441 чтение</span></div>
+  </div>
+
+  <div>
+    <h2>Что показать</h2>
+    <ol class="steps">
+      <li><div><b>Конфиг — единственный аргумент.</b>
+        <div class="cmd"><code>type config.yaml</code><button type="button">Копировать</button></div>
+        <p class="say">секция db — адреса двух узлов БД, logic — задержка, таймаут, повторы, User-Agent, период переобкачки; sources — настройки каждого источника. Каждая строка разобрана ниже, в разделе «Конфиг построчно».</p></div></li>
+      <li><div><b>Состояние базы и репликации.</b>
+        <div class="cmd"><code>py demo\status.py</code><button type="button">Копировать</button></div>
+<pre class="out">основной узел (primary)    порт 5440  только чтение: нет  документов: 33000
+реплика (hot standby)      порт 5441  только чтение: да   документов: 33000
+walreceiver 127.0.0.1: streaming, async, отставание 0 байт
+history.ru     9000 док.  сырые 4660.1 МБ  в базе (zlib) 862.2 МБ
+ru.wikipedia  24000 док.  сырые  593.1 МБ  в базе (zlib) 174.9 МБ</pre>
+        <p class="say">на обоих узлах одинаковые данные; реплика только читает и получает журнал изменений в режиме streaming. Внизу пример документа со всеми обязательными полями.</p></div></li>
+      <li><div><b>Живая обкачка в отдельную демо-базу.</b> Сначала очистить её, потом запустить робота и через 5–10 секунд нажать <b>Ctrl+C</b>.
+        <div class="cmd"><code>py demo\reset_demo.py</code><button type="button">Копировать</button></div>
+        <div class="cmd" style="margin-top:6px"><code>py crawler.py demo\config_demo.yaml</code><button type="button">Копировать</button></div>
+        <p class="say">видно, как строится очередь по категориям и sitemap, идут логи «обкачано N».</p></div></li>
+      <li><div><b>Продолжение после остановки.</b> Посмотреть, сколько скачано, и запустить снова.
+        <div class="cmd"><code>py demo\status.py demo\config_demo.yaml</code><button type="button">Копировать</button></div>
+        <div class="cmd" style="margin-top:6px"><code>py crawler.py demo\config_demo.yaml</code><button type="button">Копировать</button></div>
+<pre class="out">после остановки:  history.ru статус 1: 18
+после повтора:    history.ru статус 1: 40   ← продолжил с 19-го, не с начала</pre>
+        <p class="say">очередь и флаг «очередь построена» лежат в базе; повторный запуск берёт первый URL со status = 0.</p></div></li>
+      <li><div><b>Тесты робота и репликации.</b>
+        <div class="cmd"><code>powershell -ExecutionPolicy Bypass -File build_and_test.ps1</code><button type="button">Копировать</button></div>
+        <p class="say">LAB2-01…07 — нормализация URL, 08–11 — сохранение и продолжение, 12–14 — переобкачка, 15–18 — репликация.</p></div></li>
+    </ol>
+  </div>
+
+  <div>
+    <h2>Конфиг построчно</h2>
+    <p>Файл <code class="i">config.yaml</code> — единственный аргумент робота: <code class="i">py crawler.py config.yaml</code>. Всё поведение робота задаётся здесь, без правки кода: демо-конфиг <code class="i">demo\config_demo.yaml</code> отличается только именем базы и лимитами.</p>
+    <div class="tw"><table class="cfg">
+      <thead><tr><th>Строка</th><th>Что значит</th><th>Где используется</th></tr></thead>
+      <tbody>
+        <tr class="sec"><td class="line"><span class="k">db:</span></td><td colspan="2">Секция базы данных — обязательна по заданию.</td></tr>
+        <tr><td class="line">  <span class="k">dsn:</span> "host=127.0.0.1 port=5440
+       dbname=ir user=postgres"</td><td>Строка подключения к <b>основному узлу</b> PostgreSQL. <code class="i">host</code> — адрес (этот компьютер), <code class="i">port 5440</code> — основной узел, <code class="i">dbname ir</code> — база с корпусом, <code class="i">user postgres</code> — пользователь. Сюда робот <b>пишет</b> документы и очередь.</td><td class="where"><code>crawler.py</code>: <code>run_source</code>, <code>main</code> → <code>connect(cfg["db"]["dsn"])</code></td></tr>
+        <tr><td class="line">  <span class="k">replica_dsn:</span> "host=127.0.0.1 port=5441
+       dbname=ir user=postgres"</td><td>Подключение к <b>реплике</b> (порт 5441). Только чтение: тяжёлая выгрузка всего корпуса и статистика идут отсюда, не нагружая основной узел.</td><td class="where"><code>extract_corpus.py</code>, <code>demo\status.py</code>, отчёт</td></tr>
+        <tr><td class="line">  <span class="k">sqlite_path:</span> data/crawl.db</td><td>Первая версия базы (SQLite). Робот её <b>не использует</b> — нужна только скрипту, который перенёс корпус в PostgreSQL.</td><td class="where"><code>pgcluster\migrate_sqlite.py</code></td></tr>
+
+        <tr class="sec"><td class="line"><span class="k">logic:</span></td><td colspan="2">Секция логики робота — обязательна по заданию (задержка между обкачкой страниц и др.).</td></tr>
+        <tr><td class="line">  <span class="k">delay:</span> 0.25</td><td><b>Пауза между запросами</b> к одному источнику, секунды. Перед каждым запросом робот ждёт, пока с прошлого не пройдёт 0,25 с, — чтобы не перегружать сайт. Действует для history.ru (у Википедии своя).</td><td class="where"><code>Http.get</code></td></tr>
+        <tr><td class="line">  <span class="k">timeout:</span> 30</td><td>Сколько секунд ждать ответа сервера. Не ответил — ошибка, и запрос повторяется.</td><td class="where"><code>Http.get</code> → <code>self.s.get(…, timeout=…)</code></td></tr>
+        <tr><td class="line">  <span class="k">retries:</span> 3</td><td>Сколько попыток на один запрос при сетевой ошибке или ответах 429 / 5xx. Между попытками — пауза из заголовка <code class="i">Retry-After</code> или 2, 4, 8 с.</td><td class="where"><code>Http.get</code></td></tr>
+        <tr><td class="line">  <span class="k">user_agent:</span> "MAI-IR-crawler/1.0
+       (https://github.com/toshunster/MAI-IR;
+        student course project)"</td><td>Как робот <b>представляется сайтам</b>: имя/версия и контакт. Википедия требует такой формат — с «безымянным» User-Agent она отвечала 429 Too Many Requests.</td><td class="where"><code>Http.__init__</code> → заголовок запроса</td></tr>
+        <tr><td class="line">  <span class="k">recrawl_after_days:</span> 7</td><td><b>Переобкачка:</b> документы, скачанные больше 7 дней назад, при запуске проверяются на изменения и перекачиваются, только если изменились.</td><td class="where"><code>run_source</code> → <code>recrawl(older_than)</code></td></tr>
+
+        <tr class="sec"><td class="line"><span class="k">sources:</span></td><td colspan="2">Источники документов. Каждый включённый источник обкачивается в своём потоке.</td></tr>
+        <tr><td class="line">  <span class="k">wikipedia:</span></td><td>Настройки русской Википедии.</td><td class="where">класс <code>WikiSource</code></td></tr>
+        <tr><td class="line">    <span class="k">enabled:</span> true</td><td>Включён ли источник. <code class="i">false</code> — поток не запускается (так сделан конфиг переобкачки только Википедии).</td><td class="where"><code>main</code></td></tr>
+        <tr><td class="line">    <span class="k">name:</span> ru.wikipedia</td><td><b>Название источника</b> — записывается в поле <code class="i">source</code> каждого документа (обязательное поле по заданию).</td><td class="where"><code>save_document(…, source, …)</code></td></tr>
+        <tr><td class="line">    <span class="k">api:</span> https://ru.wikipedia.org/w/api.php</td><td>Адрес API Википедии: через него берутся содержимое категорий, тексты статей и номера ревизий.</td><td class="where"><code>WikiSource.api_get</code></td></tr>
+        <tr><td class="line">    <span class="k">delay:</span> 0.3</td><td>Своя пауза для Википедии, перекрывает <code class="i">logic.delay</code>. Запросы идут строго по одному — правила Wikimedia это допускают.</td><td class="where"><code>WikiSource.__init__</code> → <code>Http(…, delay)</code></td></tr>
+        <tr><td class="line">    <span class="k">batch:</span> 50</td><td><b>Статей в одном запросе</b> к API (максимум, который разрешает API). 24 000 статей — 480 запросов.</td><td class="where"><code>WikiSource.crawl</code>, <code>recrawl</code></td></tr>
+        <tr><td class="line">    <span class="k">max_docs:</span> 24000</td><td>Сколько статей скачать, после чего остановиться.</td><td class="where"><code>WikiSource.crawl</code>, <code>seed</code></td></tr>
+        <tr><td class="line">    <span class="k">min_bytes:</span> 4000</td><td>Статьи короче 4 КБ вики-текста (заготовки) в очередь не попадают.</td><td class="where"><code>WikiSource.seed</code></td></tr>
+        <tr><td class="line">    <span class="k">max_depth:</span> 3</td><td>Глубина обхода дерева категорий: стартовые — глубина 0, их подкатегории — 1, и так до 3. Глубже — сильный уход от темы.</td><td class="where"><code>WikiSource.seed</code></td></tr>
+        <tr><td class="line">    <span class="k">seed_categories:</span>
+      - "Категория:История России"
+      - "Категория:Военная история"
+      - "Категория:Древний мир"
+      - "Категория:Средние века"
+      - "Категория:Новое время"
+      - "Категория:История Европы"</td><td><b>Стартовые категории</b> обхода в ширину. С них начинается построение очереди: их статьи и подкатегории разбираются первыми.</td><td class="where"><code>WikiSource.seed</code> → таблица <code>wiki_cats</code></td></tr>
+
+        <tr><td class="line">  <span class="k">historyru:</span></td><td>Настройки портала history.ru («История.РФ»).</td><td class="where">класс <code>HistoryRuSource</code></td></tr>
+        <tr><td class="line">    <span class="k">enabled:</span> true</td><td>Включён ли источник.</td><td class="where"><code>main</code></td></tr>
+        <tr><td class="line">    <span class="k">name:</span> history.ru</td><td>Название источника для поля <code class="i">source</code>.</td><td class="where"><code>save_document</code></td></tr>
+        <tr><td class="line">    <span class="k">sitemaps:</span>
+      - https://history.ru/sitemap1.xml
+      - https://history.ru/sitemap2.xml</td><td><b>Карты сайта</b> — файлы со списком всех страниц (≈83 тыс. URL). Из них строится очередь.</td><td class="where"><code>HistoryRuSource.seed</code></td></tr>
+        <tr><td class="line">    <span class="k">include_prefixes:</span>
+      - https://history.ru/read/articles/
+      - https://history.ru/read/biographies/
+      - https://history.ru/encyclopedia/</td><td><b>Какие разделы брать</b>: в очередь попадают только URL с этими началами. Порядок — приоритет: сначала статьи, потом биографии, потом энциклопедия.</td><td class="where"><code>HistoryRuSource.seed</code> → порядок <code>seq</code></td></tr>
+        <tr><td class="line">    <span class="k">max_docs:</span> 9000</td><td>Сколько страниц скачать.</td><td class="where"><code>HistoryRuSource.crawl</code></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div>
+    <h2>Как устроено</h2>
+<pre class="mermaid">flowchart LR
+  CFG["config.yaml"] --> R["crawler.py"]
+  WIKI["API Википедии<br/>категории, по 50 статей"] --> R
+  SM["history.ru<br/>sitemap + страницы"] --> R
+  R -->|"BEGIN … COMMIT"| P[("Основной узел :5440<br/>documents · frontier<br/>wiki_cats · state")]
+  P -->|"поток WAL"| S[("Реплика :5441<br/>только чтение")]
+  S --> E["extract_corpus.py<br/>отчёты"]</pre>
+
+    <h3>Цикл работы</h3>
+    <ul class="plain">
+      <li><b>Очередь.</b> Википедия — обход дерева категорий в ширину от 6 корневых («История России», «Военная история», «Древний мир»…) до глубины 3; статьи ≥ 4 КБ — в <code class="i">frontier</code>, подкатегории — в <code class="i">wiki_cats</code>. history.ru — URL разделов статей, биографий и энциклопедии из sitemap.</li>
+      <li><b>Скачивание.</b> Берётся первый URL со <code class="i">status = 0</code> по порядку <code class="i">seq</code>. Википедия — 50 статей одним запросом к API, history.ru — по одной странице. Перед запросом пауза <code class="i">delay</code>; на 429/5xx — до 3 повторов с паузой из <code class="i">Retry-After</code> или 2, 4, 8 с.</li>
+      <li><b>Сохранение.</b> <code class="i">INSERT</code> документа и <code class="i">UPDATE frontier SET status = 1</code> — в одной транзакции: обе записи или ни одной.</li>
+      <li><b>Два потока</b> — по одному на источник, у каждого своё соединение с базой.</li>
+    </ul>
+
+    <h3>Таблицы</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Таблица</th><th>Что хранит</th></tr></thead>
+      <tbody>
+        <tr><td><code>documents</code></td><td><b>url</b> (нормализованный, первичный ключ), <b>source</b>, title, <b>raw</b> (сырой документ, zlib), raw_size, <b>fetched_at</b> (Unix timestamp), version (ревизия Википедии), etag, last_modified, content_hash (SHA-1 текста)</td></tr>
+        <tr><td><code>frontier</code></td><td>очередь: url, source, seq (порядок), status 0 — ждёт / 1 — скачан / 2 — ошибка, extra (pageid)</td></tr>
+        <tr><td><code>wiki_cats</code></td><td>обход категорий: название, глубина, обработана ли</td></tr>
+        <tr><td><code>state</code></td><td>флаги, например «очередь history.ru построена»</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Нормализация URL</h3>
+    <p>Один документ — много адресов. Все эти URL превращаются в <code class="i">https://history.ru/a</code>:</p>
+    <div class="tw"><table>
+      <tbody>
+        <tr><td><code>HTTPS://WWW.History.RU/a</code></td><td>регистр схемы и хоста, без <code>www.</code></td></tr>
+        <tr><td><code>https://history.ru:443/a</code></td><td>без порта по умолчанию</td></tr>
+        <tr><td><code>https://history.ru/a/#top</code></td><td>без фрагмента и завершающего «/»</td></tr>
+        <tr><td><code>https://history.ru//a</code></td><td>повторные «/» схлопываются</td></tr>
+        <tr><td><code>/wiki/Русь</code> = <code>/wiki/%D0%A0%D1%83…</code></td><td>единое percent-кодирование</td></tr>
+        <tr><td><code>?b=2&amp;a=1</code> → <code>?a=1&amp;b=2</code></td><td>параметры отсортированы</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Переобкачка «только если изменились»</h3>
+    <ul class="plain">
+      <li><b>Википедия:</b> пачкой по 50 запрашивается текущий номер ревизии (без текста). Номер другой — статья перекачивается; тот же — обновляется только дата проверки. Реальный прогон: 24 000 статей за 2,5 минуты, обновлено 7.</li>
+      <li><b>history.ru:</b> условный запрос с <code class="i">If-None-Match</code> (ETag) и <code class="i">If-Modified-Since</code>; ответ <b>304</b> — не изменилось. Если пришла страница — сравнивается SHA-1 <b>выделенного текста</b>, а не всей страницы: на ней меняются счётчик просмотров и блок «Популярное».</li>
+    </ul>
+
+    <h3>Распределённая база</h3>
+    <ul class="plain">
+      <li><b>WAL</b> — журнал упреждающей записи: любое изменение сначала пишется в журнал.</li>
+      <li><b>Потоковая репликация:</b> основной узел пересылает WAL реплике, та применяет его и держит полную копию. Реплика создана <code class="i">pg_basebackup</code>, слот репликации <code class="i">replica1</code> не даёт удалить журнал, пока реплика его не получила.</li>
+      <li><b>Hot standby:</b> реплика принимает только чтение — на неё идёт выгрузка корпуса и статистика.</li>
+      <li><b>Отказ основного узла:</b> <code class="i">pg_ctl promote</code> делает реплику основной.</li>
+      <li><b>Асинхронная:</b> основной узел не ждёт подтверждения — запись быстрая, но реплика может отставать на доли секунды.</li>
+    </ul>
+  </div>
+
+  <div>
+    <h2>Вопросы</h2>
+    <div class="qa-tools" data-lab="lab2"></div>
+    <div class="bar"><i data-bar="lab2"></i></div>
+    <div class="qa-list" data-lab="lab2">
+      <div class="qa" data-id="lab2-1"><input type="checkbox" aria-label="Знаю"><details><summary>Как робот продолжает работу после остановки?</summary><div class="ans"><p>Всё состояние — очередь, обход категорий, флаги — хранится в базе, а не в памяти. Документ и отметка «скачан» пишутся одной транзакцией. При запуске робот видит, что очередь уже построена, и берёт первый URL со <code class="i">status = 0</code>.</p></div></details></div>
+      <div class="qa" data-id="lab2-2"><input type="checkbox" aria-label="Знаю"><details><summary>Что будет, если выключить свет посреди сохранения документа?</summary><div class="ans"><p>Транзакция не дойдёт до COMMIT, и база откатит её целиком. Документ останется со <code class="i">status = 0</code> и будет скачан заново. Ситуации «документ есть, а в очереди не отмечен» не бывает.</p></div></details></div>
+      <div class="qa" data-id="lab2-3"><input type="checkbox" aria-label="Знаю"><details><summary>Как понять, что документ изменился?</summary><div class="ans"><p>Википедия — по номеру ревизии. HTML — условным запросом (ETag / Last-Modified, ответ 304), а если сервер прислал страницу — по SHA-1 выделенного текста.</p></div></details></div>
+      <div class="qa" data-id="lab2-4"><input type="checkbox" aria-label="Знаю"><details><summary>Почему хэш выделенного текста, а не всей страницы?</summary><div class="ans"><p>На странице history.ru меняются счётчик просмотров и блок «Популярное». Хэш всей страницы был бы каждый раз новым, и робот перекачивал бы всё подряд.</p></div></details></div>
+      <div class="qa" data-id="lab2-5"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем нормализация URL? Что она делает?</summary><div class="ans"><p>Чтобы не скачивать один документ под разными адресами. Нижний регистр схемы и хоста, без www, без порта 443/80, без #фрагмента и завершающего «/», схлопывание «//», единое %-кодирование, сортировка параметров.</p></div></details></div>
+      <div class="qa" data-id="lab2-6"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем задержка между запросами?</summary><div class="ans"><p>Чтобы не перегружать чужой сервер и не получить бан. Википедия на «безымянный» User-Agent отвечала 429 Too Many Requests — исправлено User-Agent с адресом проекта и учётом Retry-After.</p></div></details></div>
+      <div class="qa" data-id="lab2-7"><input type="checkbox" aria-label="Знаю"><details><summary>Почему у Википедии пачки по 50 статей?</summary><div class="ans"><p>API MediaWiki отдаёт до 50 страниц с содержимым за один запрос: 24 000 статей — это 480 запросов, а не 24 000.</p></div></details></div>
+      <div class="qa" data-id="lab2-8"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое обход категорий в ширину и почему он?</summary><div class="ans"><p>BFS: сначала все категории глубины 0, потом 1, 2, 3. Первыми попадают статьи, ближе всего к корневым историческим категориям, — меньше тематического дрейфа.</p></div></details></div>
+      <div class="qa" data-id="lab2-9"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое sitemap?</summary><div class="ans"><p>Файл <code class="i">sitemap.xml</code>, который сайт публикует для поисковиков: список всех страниц. Из него робот берёт URL нужных разделов history.ru.</p></div></details></div>
+      <div class="qa" data-id="lab2-10"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем нужна база данных роботу?</summary><div class="ans"><ul class="plain"><li>хранить документы и метаданные;</li><li>помнить состояние — продолжение после остановки;</li><li>транзакции — нет «полусохранённых» записей;</li><li>первичный ключ url — нет дублей;</li><li>быстрые выборки по индексам («следующий нескачанный», «старше 7 дней»);</li><li>безопасная запись из двух потоков.</li></ul></div></details></div>
+      <div class="qa" data-id="lab2-11"><input type="checkbox" aria-label="Знаю"><details><summary>Почему база распределённая?</summary><div class="ans"><p>Данные хранятся на двух узлах PostgreSQL и реплицируются потоком WAL. Это даёт отказоустойчивость (реплику можно сделать основной) и распределение нагрузки (запись на основной узел, тяжёлое чтение — с реплики).</p></div></details></div>
+      <div class="qa" data-id="lab2-12"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое WAL?</summary><div class="ans"><p>Write-Ahead Log, журнал упреждающей записи: любое изменение сначала записывается в журнал, потом в таблицы. Журнал нужен для восстановления после сбоя и пересылается реплике.</p></div></details></div>
+      <div class="qa" data-id="lab2-13"><input type="checkbox" aria-label="Знаю"><details><summary>Синхронная или асинхронная репликация? В чём разница?</summary><div class="ans"><p>Асинхронная: основной узел не ждёт подтверждения, запись быстрая, но при внезапном падении последние доли секунды изменений могут не дойти. Синхронная ждёт подтверждения каждой транзакции — надёжнее, но медленнее (<code class="i">synchronous_standby_names</code>).</p></div></details></div>
+      <div class="qa" data-id="lab2-14"><input type="checkbox" aria-label="Знаю"><details><summary>Как создана реплика и что такое слот репликации?</summary><div class="ans"><p><code class="i">pg_basebackup</code> снимает полную копию основного узла и настраивает получение WAL. Слот <code class="i">replica1</code> — «закладка» на основном узле: журнал не удаляется, пока реплика его не получила, поэтому после короткого отключения она догонит.</p></div></details></div>
+      <div class="qa" data-id="lab2-15"><input type="checkbox" aria-label="Знаю"><details><summary>Что будет, если основной узел упадёт?</summary><div class="ans"><p>Данные есть на реплике. Командой <code class="i">pg_ctl promote</code> она становится основной, робот переключается на неё по адресу. В проекте переключение ручное; автоматизирует его, например, Patroni.</p></div></details></div>
+      <div class="qa" data-id="lab2-16"><input type="checkbox" aria-label="Знаю"><details><summary>Есть ли шардирование?</summary><div class="ans"><p>Нет: полная репликация, каждый узел хранит всё. Шардирование (разбиение данных между узлами) в PostgreSQL делается расширением Citus — под Windows его нет, а для корпуса ≈1 ГБ оно не нужно.</p></div></details></div>
+      <div class="qa" data-id="lab2-17"><input type="checkbox" aria-label="Знаю"><details><summary>Почему сначала была SQLite и как перешли?</summary><div class="ans"><p>SQLite — база в одном файле на одном компьютере, распределённой не бывает. Перешёл на PostgreSQL с репликацией; SQL робота почти не изменился (обёртка <code class="i">db.py</code>). Корпус не перекачивал — перенёс командой COPY за 28 секунд, выгрузка с реплики совпала с прежней побайтно.</p></div></details></div>
+      <div class="qa" data-id="lab2-18"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем сжатие zlib?</summary><div class="ans"><p>Страница history.ru весит ≈450 КБ, из них ≈370 КБ — встроенный CSS. zlib сжимает примерно в 6 раз: 5,2 ГБ сырых данных занимают в базе ≈1 ГБ.</p></div></details></div>
+      <div class="qa" data-id="lab2-19"><input type="checkbox" aria-label="Знаю"><details><summary>Работает ли робот по расписанию?</summary><div class="ans"><p>За один запуск он докачивает очередь и один раз проверяет документы старше <code class="i">recrawl_after_days</code> (7 дней). Периодичность — повторным запуском, например через Планировщик заданий Windows; встроенный цикл «докачать → проверить → уснуть» — улучшение на будущее.</p></div></details></div>
+    </div>
+  </div>
+
+  <div>
+    <h2>Слабые места</h2>
+    <div class="weak">
+      <div><div><b>Недостаток</b>Один поток на источник: history.ru упирается в задержку и ответ сервера (≈0,4 с).</div><div><b>Как исправить</b>Асинхронные запросы с ограничением числа соединений к одному сайту.</div></div>
+      <div><div><b>Недостаток</b>Оба узла БД на одном компьютере.</div><div><b>Как исправить</b>В реальной системе узлы на разных машинах; меняются только адреса в конфиге.</div></div>
+      <div><div><b>Недостаток</b>Переключение на реплику ручное, шардирования нет.</div><div><b>Как исправить</b>Patroni для автоматического переключения; Citus для шардирования.</div></div>
+      <div><div><b>Недостаток</b>Новые ссылки со страниц не извлекаются, robots.txt не учитывается.</div><div><b>Как исправить</b>Разбор ссылок с фильтром дубликатов; чтение robots.txt и Crawl-delay.</div></div>
+      <div><div><b>Недостаток</b>Период переобкачки фиксированный.</div><div><b>Как исправить</b>Адаптивный: часто меняющиеся документы проверять чаще.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= ЛР3 -->
+<section class="view" id="v-lab3" hidden>
+  <div class="lab-head">
+    <div class="lab-no">Лабораторная № 3</div>
+    <h1>Токенизация</h1>
+    <div class="chips"><span class="chip warn">К защите</span><span class="chip">C++ (STL разрешён)</span><span class="chip">40 тестов на C++: 21 тест утилиты + 19 юнит-тестов</span></div>
+  </div>
+  <div class="pitch"><div class="lbl">Скажи в начале</div>
+    <p>Написал токенизатор на C++: он вручную декодирует UTF-8 и за один проход выделяет токены — последовательности букв и цифр, внутри которых допускаются дефис, апостроф и точка или запятая между цифрами. Всё приводится к нижнему регистру, «ё» → «е». На корпусе 425 МБ получилось 33,4 млн токенов средней длиной 6,13 символа; скорость около 145 МБ/с, время растёт линейно.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>33 363 693</b><span>токенов</span></div>
+    <div class="stat"><b>6,13</b><span>символа — средняя длина</span></div>
+    <div class="stat"><b>≈2,9 с</b><span>на 425 МБ</span></div>
+    <div class="stat"><b>≈145 МБ/с</b><span>скорость</span></div>
+    <div class="stat"><b>6,7 мкс</b><span>на 1 КБ текста</span></div>
+  </div>
+
+  <div>
+    <h2>Что показать</h2>
+    <ol class="steps">
+      <li><div><b>Токенизация примеров с трудными случаями.</b>
+        <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\tokenizer.exe &lt; demo\tokenizer_sample.txt"</code><button type="button">Копировать</button></div>
+<pre class="out">1  северо-западный фронт ту-154 и д'артаньян 3,14 и 12.04.1961 елка
+2  в 1812 г наполеон вошел в москву xix xx вв т е новое время
+3  ошибки хiх век 1937г isbn 5-89208-054-4 сéнека</pre>
+        <p class="say">первые две строки — правила работают; третья — неудачные токены: «хiх» (XIX кириллицей), «1937г», ISBN, «сéнека» с латинской é.</p></div></li>
+      <li><div><b>Статистика и скорость на всём корпусе.</b>
+        <div class="cmd"><code>cmd /c "bin\tokenizer.exe --no-output &lt; data\corpus.txt 2&gt;&amp;1"</code><button type="button">Копировать</button></div>
+<pre class="out">documents:        32828
+tokens:           33363693
+avg token length: 6.131 chars
+input:            435427.9 KB
+time:             2.960 s
+speed:            147083.1 KB/s (6.799 us/KB)</pre></div></li>
+      <li><div><b>Юнит-тесты на C++</b> — проверяют функции токенизатора изнутри.
+        <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\test_tokenizer.exe"</code><button type="button">Копировать</button></div>
+<pre class="out">[PASS] UNIT3-02 decode: кириллица «я» (0xD1 0x8F) — 2 байта, код 1103
+[PASS] UNIT3-05 decode: битое продолжение -> U+FFFD, сдвиг на 1 байт
+[PASS] UNIT3-11 lower: нижний регистр и ё -> е
+…
+ИТОГО: 19/19 юнит-тестов пройдено</pre>
+        <p class="say">тест подключает tokenizer.cpp с макросом UNIT_TEST, который отключает main, — проверяется тот же код, что работает в программе. Фреймворк свой, в tests\cpp\unit.h.</p></div></li>
+      <li><div><b>График зависимости времени от объёма</b> — в отчёте (рис. 3.1): прямая, удельное время постоянно.</div></li>
+      <li><div><b>Код:</b> <code class="i">tokenizer\tokenizer.cpp</code> — функции <code class="i">decode</code> (UTF-8), <code class="i">is_letter</code>, <code class="i">lower</code>, <code class="i">tokenize</code>.</div></li>
+    </ol>
+  </div>
+
+  <div>
+    <h2>Как устроено</h2>
+    <h3>Вход и выход</h3>
+    <p>Утилита командной строки: читает stdin, пишет stdout, статистику — в stderr. Строка входа <code class="i">id⇥текст</code>, строка выхода <code class="i">id⇥токен токен …</code>. Ключи: <code class="i">--no-output</code> (только статистика, для замеров), <code class="i">--limit N</code> (первые N документов).</p>
+    <h3>UTF-8: длина символа по первому байту</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Первый байт</th><th>Длина</th><th>Символы</th><th>Проверка в коде</th></tr></thead>
+      <tbody>
+        <tr><td><code>0xxxxxxx</code></td><td>1 байт</td><td>латиница, цифры, пунктуация</td><td><code>c &lt; 0x80</code></td></tr>
+        <tr><td><code>110xxxxx</code></td><td>2 байта</td><td>кириллица, греческий, é</td><td><code>(c &amp; 0xE0) == 0xC0</code></td></tr>
+        <tr><td><code>1110xxxx</code></td><td>3 байта</td><td>тире «—», кавычки «»</td><td><code>(c &amp; 0xF0) == 0xE0</code></td></tr>
+        <tr><td><code>11110xxx</code></td><td>4 байта</td><td>эмодзи, редкие символы</td><td><code>(c &amp; 0xF8) == 0xF0</code></td></tr>
+        <tr><td><code>10xxxxxx</code></td><td>—</td><td>продолжение символа</td><td><code>(cc &amp; 0xC0) == 0x80</code></td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:10px">Пример: «я» = <code class="i">0xD1 0x8F</code> = <code class="i">110·10001 10·001111</code> → <code class="i">10001</code>+<code class="i">001111</code> = 1103. Битые байты → разделитель, программа не падает.</p>
+
+    <h3>Правила</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Вход</th><th>Токены</th><th>Правило</th></tr></thead>
+      <tbody>
+        <tr><td>северо-западный, Ту-154</td><td><code>северо-западный ту-154</code></td><td>дефис между буквами/цифрами — внутри токена</td></tr>
+        <tr><td>-слово слово-</td><td><code>слово слово</code></td><td>висячий дефис отбрасывается</td></tr>
+        <tr><td>война--мир</td><td><code>война мир</code></td><td>после дефиса не буква — разрыв</td></tr>
+        <tr><td>д’Артаньян</td><td><code>д'артаньян</code></td><td>апостроф между буквами</td></tr>
+        <tr><td>3,14 · 12.04.1961</td><td><code>3,14 12.04.1961</code></td><td>точка/запятая между цифрами</td></tr>
+        <tr><td>Москва, Тверь</td><td><code>москва тверь</code></td><td>запятая не между цифрами — разделитель</td></tr>
+        <tr><td>1941—1945</td><td><code>1941 1945</code></td><td>тире «—» всегда разделитель</td></tr>
+        <tr><td>Ёлка, ПЁТР</td><td><code>елка петр</code></td><td>нижний регистр, ё → е</td></tr>
+        <tr><td>исто­рия Ро́ссия</td><td><code>история россия</code></td><td>мягкий перенос и знак ударения удаляются</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Неудачные токены из корпуса</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Токен</th><th>Что не так</th><th>Как исправить</th></tr></thead>
+      <tbody>
+        <tr><td><code>хiх</code> (87)</td><td>XIX набрано кириллической «х» и латинской «i»</td><td>правило для римских чисел с буквами-двойниками</td></tr>
+        <tr><td><code>1937г</code> (42)</td><td>год слитно с «г.»</td><td>отделять г/гг/в/вв после числа</td></tr>
+        <tr><td><code>5-89208-054-4</code></td><td>ISBN склеился по дефисам</td><td>шаблон ISBN; не склеивать числа дефисом</td></tr>
+        <tr><td><code>т е н э а с</code></td><td>«т. е.», «н. э.», инициалы распались</td><td>словарь сокращений</td></tr>
+        <tr><td><code>сéнека</code></td><td>латинская é в русском слове</td><td>разложение NFD и удаление ударения</td></tr>
+        <tr><td><code>1920-е-1950-е</code></td><td>диапазон склеился</td><td>не склеивать числа через дефис</td></tr>
+        <tr><td><code>07.00.02</code> (208)</td><td>шифр специальности ВАК как «число»</td><td>отдельный класс токенов для кодов</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div>
+    <h2>Тесты</h2>
+    <p>Всего <b>40 тестов, все на C++ и все проходят</b>: 21 тест утилиты командной строки и 19 юнит-тестов функций. Лежат в <code class="i">tests\cpp\</code>, собираются и запускаются общим прогоном <code class="i">build_and_test.ps1</code>, журнал — <code class="i">tests\results.txt</code>.</p>
+    <div class="chips" style="margin-bottom:14px"><span class="chip ok">LAB3-01…21 · пройдено 21/21</span><span class="chip ok">UNIT3-01…19 · пройдено 19/19</span></div>
+
+    <h3>Тесты утилиты на C++ — LAB3-01…21</h3>
+    <p>Файл <code class="i">tests\cpp\test_tokenizer_cli.cpp</code>. Каждый тест запускает готовую программу <code class="i">bin\tokenizer.exe</code> так же, как пользователь: вход записывается во временный файл и подаётся через «&lt;», stdout и stderr перенаправляются в файлы (помощник <code class="i">tests\cpp\cli.h</code>). Затем результат проверяется <b>по токенам</b>: сколько токенов получилось и каждый токен по отдельности; номер документа, статистика и код возврата — отдельными проверками. Программа проверяется целиком, «чёрным ящиком», через утилиту командной строки — как требует задание. ⇥ — табуляция между номером документа и текстом.</p>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin-top:0">Проверка по токенам</h3>
+      <p>Результат токенизатора — список токенов, поэтому тест сравнивает именно список, а не строку целиком. Макрос <code class="i">CHECK_TOKENS(вывод, "северо-западный", "фронт", "ту-154")</code> из <code class="i">tests\cpp\unit.h</code> разбивает вывод на токены и проверяет их число и каждый токен. При ошибке видно, какой токен не совпал:</p>
+<pre class="out">[FAIL] … токен 2: ожидалось «фронт», получено «фронт,»
+[FAIL] … число токенов: ожидалось 3, получено 2
+           не хватает токена 3: «ту-154»
+[FAIL] … лишний токен 3: «ту-154»</pre>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>№</th><th>Что проверяет</th><th>Вход</th><th>Ожидаемые токены (число)</th></tr></thead>
+      <tbody>
+        <tr><td><code>LAB3-01</code></td><td>простые слова, нижний регистр</td><td><code>Пётр Первый ПРАВИЛ</code></td><td><code>петр</code> · <code>первый</code> · <code>правил</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-02</code></td><td>пунктуация — разделитель</td><td><code>Москва, Тверь; Новгород.</code></td><td><code>москва</code> · <code>тверь</code> · <code>новгород</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-03</code></td><td>дефисные слова</td><td><code>северо-западный</code> · <code>по-видимому</code> <span class="tc">(2)</span></td><td><code>северо-западный</code> · <code>по-видимому</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-04</code></td><td>тире «—» разделяет</td><td><code>1941—1945 гг.</code></td><td><code>1941</code> · <code>1945</code> · <code>гг</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-05</code></td><td>буквенно-цифровые обозначения</td><td><code>Ту-154 и Т-34</code></td><td><code>ту-154</code> · <code>и</code> · <code>т-34</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-06</code></td><td>апостроф внутри слова</td><td><code>д’Артаньян O'Neill</code></td><td><code>д'артаньян</code> · <code>o'neill</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-07</code></td><td>десятичные числа и даты</td><td><code>3,14</code> · <code>и</code> · <code>12.04.1961</code> <span class="tc">(3)</span></td><td><code>3,14</code> · <code>и</code> · <code>12.04.1961</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-08</code></td><td>точка в конце числа не склеивается</td><td><code>в 1812. Затем</code></td><td><code>в</code> · <code>1812</code> · <code>затем</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-09</code></td><td>ё → е</td><td><code>Ёлка, ещё</code></td><td><code>елка</code> · <code>еще</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-10</code></td><td>мягкий перенос и знак ударения удаляются</td><td><code>исто[мягкий перенос]рия Ро́ссия</code></td><td><code>история</code> · <code>россия</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-11</code></td><td>латиница и греческий</td><td><code>Carolus Magnus Ἀλέξανδρος</code></td><td><code>carolus</code> · <code>magnus</code> · <code>ἀλέξανδρος</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>LAB3-12</code></td><td>кавычки и скобки</td><td><code>«Слово о полку» (XII в.)</code></td><td><code>слово</code> · <code>о</code> · <code>полку</code> · <code>xii</code> · <code>в</code> <span class="tc">(5)</span></td></tr>
+        <tr><td><code>LAB3-13</code></td><td>висячий дефис не входит в токен</td><td><code>-слово слово- -</code></td><td><code>слово</code> · <code>слово</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-14</code></td><td>пустая строка</td><td>(пусто)</td><td>(пусто)</td></tr>
+        <tr><td><code>LAB3-15</code></td><td>только разделители</td><td><code> ... — !!! </code></td><td>(пусто)</td></tr>
+        <tr><td><code>LAB3-16</code></td><td>двойной дефис разделяет</td><td><code>война--мир</code></td><td><code>война</code> · <code>мир</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>LAB3-17</code></td><td>номер документа сохраняется</td><td><code>7⇥Карл Великий</code><br><code>8⇥Карл</code></td><td><code>7⇥карл великий</code><br><code>8⇥карл</code></td></tr>
+        <tr><td><code>LAB3-18</code></td><td>статистика в stderr</td><td>тот же вход, что в LAB3-17</td><td><code>tokens: 3</code>, <code>avg token length: 5.000</code> — (4+7+4)/3</td></tr>
+        <tr><td><code>LAB3-19</code></td><td>ключ <code>--limit N</code></td><td><code>1⇥а</code> <code>2⇥б</code> <code>3⇥в</code>, <code>--limit 2</code></td><td>только <code>1⇥а</code> и <code>2⇥б</code></td></tr>
+        <tr><td><code>LAB3-20</code></td><td>очень длинная строка обрабатывается целиком</td><td>«история » × 200 000 (1,6 МБ в одной строке)</td><td>200 000 токенов, код возврата 0</td></tr>
+        <tr><td><code>LAB3-21</code></td><td>битый UTF-8 — разделитель, без падения</td><td><code>1⇥а</code>, байт <code>0xFF</code>, <code>б ok</code></td><td><code>1⇥а б ok</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Юнит-тесты на C++ — UNIT3-01…19</h3>
+    <p>Файл <code class="i">tests\cpp\test_tokenizer.cpp</code>. Проверяют отдельные функции токенизатора изнутри. Тестовый файл делает <code class="i">#define UNIT_TEST</code> и подключает <code class="i">tokenizer.cpp</code> — <code class="i">main</code> отключается условной компиляцией, поэтому проверяется ровно тот код, что работает в программе. Фреймворк свой, в <code class="i">tests\cpp\unit.h</code>: макросы <code class="i">TEST</code>, <code class="i">CHECK</code>, <code class="i">CHECK_EQ</code>, <code class="i">CHECK_STR</code>, <code class="i">CHECK_TOKENS</code>. Результат <code class="i">tokenize</code> (UNIT3-13…16, 18) тоже проверяется по токенам.</p>
+    <div class="tw"><table>
+      <thead><tr><th>№</th><th>Функция</th><th>Что проверяет</th><th>Ожидается</th></tr></thead>
+      <tbody>
+        <tr><td><code>UNIT3-01</code></td><td><code>decode</code></td><td>ASCII-символ <code>a</code></td><td>код 97, сдвиг на 1 байт</td></tr>
+        <tr><td><code>UNIT3-02</code></td><td><code>decode</code></td><td>кириллица «я» = <code>0xD1 0x8F</code></td><td>код 1103, сдвиг на 2 байта</td></tr>
+        <tr><td><code>UNIT3-03</code></td><td><code>decode</code></td><td>тире «—» = <code>0xE2 0x80 0x94</code></td><td>U+2014, 3 байта</td></tr>
+        <tr><td><code>UNIT3-04</code></td><td><code>decode</code></td><td>эмодзи = <code>0xF0 0x9F 0x98 0x80</code></td><td>U+1F600, 4 байта</td></tr>
+        <tr><td><code>UNIT3-05</code></td><td><code>decode</code></td><td>битое продолжение: <code>0xD0</code>, затем <code>A</code></td><td>U+FFFD, сдвиг на 1; следующий символ — <code>A</code></td></tr>
+        <tr><td><code>UNIT3-06</code></td><td><code>decode</code></td><td>обрезанный символ в конце строки: <code>0xD0</code></td><td>U+FFFD</td></tr>
+        <tr><td><code>UNIT3-07</code></td><td><code>decode</code></td><td>одиночный байт продолжения <code>10xxxxxx</code></td><td>U+FFFD</td></tr>
+        <tr><td><code>UNIT3-08</code></td><td><code>encode</code> + <code>decode</code></td><td>обратимость для U+41, U+44F, U+2014, U+1F600</td><td>длины 1, 2, 3, 4 байта; decode возвращает тот же код</td></tr>
+        <tr><td><code>UNIT3-09</code></td><td><code>is_letter</code></td><td>буквы: <code>a</code>, <code>Z</code>, <code>Я</code>, <code>ё</code>, <code>é</code>, <code>α</code></td><td>все — буквы</td></tr>
+        <tr><td><code>UNIT3-10</code></td><td><code>is_letter</code>, <code>is_word</code></td><td>не буквы: <code>1</code>, <code>-</code>, пробел, <code>—</code>, <code>×</code>, <code>«</code></td><td>не буквы; цифра — словесный символ</td></tr>
+        <tr><td><code>UNIT3-11</code></td><td><code>lower</code></td><td><code>Я</code>, <code>Ё</code>, <code>ё</code>, <code>A</code>, <code>É</code>, <code>Ω</code>, <code>Ἀ</code>, <code>я</code></td><td><code>я</code>, <code>е</code>, <code>е</code>, <code>a</code>, <code>é</code>, <code>ω</code>, <code>ἀ</code>, <code>я</code></td></tr>
+        <tr><td><code>UNIT3-12</code></td><td><code>is_hyphen</code>, <code>is_apos</code>, <code>is_ignorable</code></td><td>дефис и неразрывный дефис, тире; <code>'</code> и <code>’</code>; мягкий перенос и ударение</td><td>тире — не дефис; перенос и ударение удаляются</td></tr>
+        <tr><td><code>UNIT3-13</code></td><td><code>tokenize</code></td><td><code>Северо-Западный фронт, Ту-154</code></td><td><code>северо-западный</code> · <code>фронт</code> · <code>ту-154</code> <span class="tc">(3)</span></td></tr>
+        <tr><td><code>UNIT3-14</code></td><td><code>tokenize</code></td><td><code>-слово слово- война--мир 1941—1945</code></td><td><code>слово</code> · <code>слово</code> · <code>война</code> · <code>мир</code> · <code>1941</code> · <code>1945</code> <span class="tc">(6)</span></td></tr>
+        <tr><td><code>UNIT3-15</code></td><td><code>tokenize</code></td><td><code>3,14 и 12.04.1961; в 1812. д’Артаньян</code></td><td><code>3,14</code> · <code>и</code> · <code>12.04.1961</code> · <code>в</code> · <code>1812</code> · <code>д'артаньян</code> <span class="tc">(6)</span></td></tr>
+        <tr><td><code>UNIT3-16</code></td><td><code>tokenize</code></td><td><code>исто[мягкий перенос]рия Ро́ссия</code></td><td><code>история</code> · <code>россия</code> <span class="tc">(2)</span></td></tr>
+        <tr><td><code>UNIT3-17</code></td><td><code>tokenize</code> (статистика)</td><td><code>Карл Великий, Карл!</code></td><td>3 токена, 15 символов (символов, а не байт)</td></tr>
+        <tr><td><code>UNIT3-18</code></td><td><code>tokenize</code></td><td>пустая строка; <code> ... — !!! «» </code></td><td>пустой результат, 0 токенов</td></tr>
+        <tr><td><code>UNIT3-19</code></td><td><code>tokenize</code></td><td>«История » × 100 000</td><td>100 000 токенов, 700 000 символов</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Как запустить</h3>
+    <p>Все тесты проекта (в конце — «ИТОГО: 93/93 тестов пройдено»):</p>
+    <div class="cmd"><code>powershell -ExecutionPolicy Bypass -File build_and_test.ps1</code><button type="button">Копировать</button></div>
+    <p style="margin-top:10px">Только тесты утилиты токенизатора (LAB3):</p>
+    <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\test_tokenizer_cli.exe"</code><button type="button">Копировать</button></div>
+    <p style="margin-top:10px">Только юнит-тесты токенизатора (UNIT3):</p>
+    <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\test_tokenizer.exe"</code><button type="button">Копировать</button></div>
+    <p class="say" style="margin-top:10px">функциональные тесты проверяют программу снаружи — что получится на выходе; юнит-тесты — каждую функцию по отдельности, поэтому при ошибке сразу видно, в какой функции она: сломайся <code class="i">decode</code> — упадёт UNIT3-02, а не просто «неверный вывод».</p>
+  </div>
+
+  <div>
+    <h2>Вопросы</h2>
+    <div class="qa-tools" data-lab="lab3"></div>
+    <div class="bar"><i data-bar="lab3"></i></div>
+    <div class="qa-list" data-lab="lab3">
+      <div class="qa" data-id="lab3-1"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое токен и зачем токенизация?</summary><div class="ans"><p>Минимальная единица текста для индексации: слово, число, обозначение. Без токенизации нельзя построить индекс «слово → документы» и искать.</p></div></details></div>
+      <div class="qa" data-id="lab3-2"><input type="checkbox" aria-label="Знаю"><details><summary>Какие у тебя правила?</summary><div class="ans"><p>Токен — буквы и цифры подряд; внутри допускаются дефис, апостроф между буквами, точка/запятая между цифрами — только если с обеих сторон буквы или цифры. Нижний регистр, ё → е, удаление мягкого переноса и ударения. Остальное — разделители.</p></div></details></div>
+      <div class="qa" data-id="lab3-3"><input type="checkbox" aria-label="Знаю"><details><summary>Почему дефис сохраняешь внутри слова? Чем это плохо?</summary><div class="ans"><p>Чтобы «северо-западный», «ту-154» искались целиком. Минус — склеиваются ISBN и диапазоны «1920-е-1950-е».</p></div></details></div>
+      <div class="qa" data-id="lab3-4"><input type="checkbox" aria-label="Знаю"><details><summary>Почему тире разделяет, а дефис нет?</summary><div class="ans"><p>Тире «—» разделяет слова и числа («1941—1945»), дефис — часть слова. Это разные символы Unicode.</p></div></details></div>
+      <div class="qa" data-id="lab3-5"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем ё → е и нижний регистр?</summary><div class="ans"><p>Чтобы «Пётр», «ПЁТР», «Петр» были одним термином: меньше словарь, поиск находит больше. «Ё» пишут непоследовательно, а в запросах почти всегда «е».</p></div></details></div>
+      <div class="qa" data-id="lab3-6"><input type="checkbox" aria-label="Знаю"><details><summary>Как ты работаешь с UTF-8? Как узнать длину символа?</summary><div class="ans"><p>Декодирую вручную. Число единиц в начале первого байта = длина: <code class="i">0…</code> — 1, <code class="i">110…</code> — 2, <code class="i">1110…</code> — 3, <code class="i">11110…</code> — 4 байта. Следующие байты начинаются с <code class="i">10</code>. Проверка битовыми масками, полезные биты склеиваются сдвигом <code class="i">cp = (cp &lt;&lt; 6) | (cc &amp; 0x3F)</code>.</p></div></details></div>
+      <div class="qa" data-id="lab3-7"><input type="checkbox" aria-label="Знаю"><details><summary>Что будет с битым UTF-8?</summary><div class="ans"><p>Неправильная последовательность заменяется разделителем, программа не падает. Это проверяет тест LAB3-21.</p></div></details></div>
+      <div class="qa" data-id="lab3-8"><input type="checkbox" aria-label="Знаю"><details><summary>Какая сложность и почему график — прямая?</summary><div class="ans"><p>O(n): каждый символ просматривается один раз. Время на килобайт постоянно (≈6,7 мкс при 22 МБ и при 425 МБ), поэтому время линейно растёт с объёмом.</p></div></details></div>
+      <div class="qa" data-id="lab3-9"><input type="checkbox" aria-label="Знаю"><details><summary>Сколько токенов и какая средняя длина? Почему не 7–8?</summary><div class="ans"><p>33,4 млн, 6,13 символа. Много коротких служебных слов («в», «и», «на», «с») и однобуквенных сокращений — они тянут среднее вниз.</p></div></details></div>
+      <div class="qa" data-id="lab3-10"><input type="checkbox" aria-label="Знаю"><details><summary>Приведи неудачные токены и как исправить.</summary><div class="ans"><p>«хiх» (XIX кириллицей) — правило для римских чисел; «1937г» — отделять «г» после числа; ISBN «5-89208-054-4» — шаблон ISBN; «т», «е» из «т. е.» — словарь сокращений; «сéнека» — NFD и удаление ударения.</p></div></details></div>
+      <div class="qa" data-id="lab3-11"><input type="checkbox" aria-label="Знаю"><details><summary>Оптимальна ли скорость? Как ускорить?</summary><div class="ans"><p>Для индексации — да: ≈145 МБ/с быстрее чтения с HDD. Ускорить: работать прямо по байтам без промежуточного массива кодов, таблицы вместо цепочек if, mmap вместо fgets, токенизировать документы параллельно на всех ядрах, отдавать токены индексатору без копирования.</p></div></details></div>
+      <div class="qa" data-id="lab3-12"><input type="checkbox" aria-label="Знаю"><details><summary>Почему здесь STL можно, а в ЛР5 нет?</summary><div class="ans"><p>По правилам курса STL разрешён только для токенизации; структуры данных для индекса и поиска пишутся самостоятельно.</p></div></details></div>
+      <div class="qa" data-id="lab3-13"><input type="checkbox" aria-label="Знаю"><details><summary>Какие баги нашли тесты?</summary><div class="ans"><p>Под Windows потоки были в текстовом режиме: вывод получал <code class="i">\r\n</code>, байт 0x1A на входе считался концом файла — исправлено <code class="i">_setmode(..., _O_BINARY)</code>. Греческие заглавные с придыханием (Ἀ) не переводились в нижний регистр.</p></div></details></div>
+      <div class="qa" data-id="lab3-14"><input type="checkbox" aria-label="Знаю"><details><summary>Откуда были токены вида «adam-smit-foto-dlya-prezentacii»?</summary><div class="ans"><p>Это URL из строк «Источник обложки: https://…» на history.ru, разрезанные по «/» и «.». Исправлено при выделении текста (ЛР1): URL и служебные строки удаляются.</p></div></details></div>
+      <div class="qa" data-id="lab3-16"><input type="checkbox" aria-label="Знаю"><details><summary>Какие у тебя тесты и на чём они написаны?</summary><div class="ans"><p>Все 40 тестов — на C++, в <code class="i">tests\cpp\</code>, фреймворк свой (<code class="i">unit.h</code>: макросы <code class="i">TEST</code>, <code class="i">CHECK</code>, <code class="i">CHECK_EQ</code>, <code class="i">CHECK_STR</code>), без сторонних библиотек.</p><ul class="plain"><li><b>Тесты утилиты</b> (<code class="i">test_tokenizer_cli.cpp</code>, 21): запускают готовый <code class="i">tokenizer.exe</code> как утилиту командной строки — вход во временный файл и через «&lt;», вывод в файлы (<code class="i">cli.h</code>) — и проверяют результат по токенам (число токенов и каждый токен), а также номер документа, статистику в stderr и код возврата. Проверяют программу целиком, «чёрным ящиком».</li><li><b>Юнит-тесты</b> (<code class="i">test_tokenizer.cpp</code>, 19): проверяют отдельные функции изнутри — <code class="i">decode</code>, <code class="i">encode</code>, <code class="i">is_letter</code>, <code class="i">lower</code>, <code class="i">tokenize</code>. Файл делает <code class="i">#define UNIT_TEST</code> и подключает <code class="i">tokenizer.cpp</code> — <code class="i">main</code> отключается условной компиляцией.</li></ul></div></details></div>
+      <div class="qa" data-id="lab3-17"><input type="checkbox" aria-label="Знаю"><details><summary>Почему тесты проверяют каждый токен, а не строку целиком?</summary><div class="ans"><p>Результат токенизатора — это список токенов, значит и проверять надо список: что токенов ровно столько, сколько нужно, и каждый — нужный. Макрос <code class="i">CHECK_TOKENS</code> разбивает вывод на токены и сравнивает их по одному. Так тест сразу говорит, где ошибка: «токен 2: ожидалось «фронт», получено «фронт,»», «не хватает токена 3» или «лишний токен». При сравнении строк целиком пришлось бы искать отличие глазами в двух длинных строках.</p></div></details></div>
+      <div class="qa" data-id="lab3-15"><input type="checkbox" aria-label="Знаю"><details><summary>Чего токенизатор не умеет?</summary><div class="ans"><p>Сокращений, e-mail, URL, многословных единиц («Нижний Новгород» — два токена) и лемматизации: «война», «войны», «войне» — разные токены.</p></div></details></div>
+    </div>
+  </div>
+
+  <div>
+    <h2>Слабые места</h2>
+    <div class="weak">
+      <div><div><b>Недостаток</b>Сокращения и инициалы распадаются на однобуквенные токены.</div><div><b>Как исправить</b>Словарь сокращений, правило «буква + точка».</div></div>
+      <div><div><b>Недостаток</b>Склейка ISBN и диапазонов по дефису.</div><div><b>Как исправить</b>Отдельные шаблоны для ISBN, чисел, дат.</div></div>
+      <div><div><b>Недостаток</b>Смешение алфавитов (хiх, сéнека).</div><div><b>Как исправить</b>Замена букв-двойников, NFD-нормализация.</div></div>
+      <div><div><b>Недостаток</b>Промежуточный массив кодов, цепочки if.</div><div><b>Как исправить</b>Работа по байтам, таблицы классов символов, многопоточность.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= ЛР5 -->
+<section class="view" id="v-lab5" hidden>
+  <div class="lab-head">
+    <div class="lab-no">Лабораторная № 5</div>
+    <h1>Закон Ципфа</h1>
+    <div class="chips"><span class="chip warn">К защите</span><span class="chip">C++ без STL · Python для графика</span><span class="chip">19 тестов на C++: 6 тестов утилиты + 13 юнит-тестов</span></div>
+  </div>
+  <div class="pitch"><div class="lbl">Скажи в начале</div>
+    <p>Посчитал частоты терминов корпуса программой на C++ без STL — своя хеш-таблица с открытой адресацией и своя сортировка слиянием. Построил график «ранг — частота» в логарифмической шкале и наложил законы Ципфа и Мандельброта. Закон выполняется для самых частых слов; в середине точки выше прямой из-за тематической лексики и словоформ, в хвосте — резкий спад, потому что половина словаря встречается один раз. Константы Мандельброта: B = 1,13, ρ = 27,5.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>1 053 586</b><span>различных терминов</span></div>
+    <div class="stat"><b>50,7 %</b><span>встретились 1 раз (hapax)</span></div>
+    <div class="stat"><b>1 562 595</b><span>C = f(1), слово «в»</span></div>
+    <div class="stat"><b>B = 1,13</b><span>ρ = 27,5 (Мандельброт)</span></div>
+    <div class="stat"><b>0,17 / 0,24</b><span>ошибка: Мандельброт / Ципф</span></div>
+  </div>
+
+  <div>
+    <h2>Что показать</h2>
+    <ol class="steps">
+      <li><div><b>Частотный словарь на маленьком примере.</b> На входе «а б а в а б» и «а г».
+        <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\termfreq.exe &lt; demo\termfreq_sample.txt"</code><button type="button">Копировать</button></div>
+<pre class="out">ранг  частота  df  термин
+1     4        2   а
+2     2        1   б
+3     1        1   в
+4     1        1   г</pre>
+        <p class="say">«а» — 4 раза в 2 документах; при равной частоте порядок по алфавиту.</p></div></li>
+      <li><div><b>Верх настоящего словаря.</b>
+        <div class="cmd"><code>Get-Content -Encoding UTF8 data\freq.tsv -TotalCount 15</code><button type="button">Копировать</button></div></div></li>
+      <li><div><b>График</b> — открыть и объяснить по трём участкам.
+        <div class="cmd"><code>start reports\img\zipf.png</code><button type="button">Копировать</button></div></div></li>
+      <li><div><b>Юнит-тесты на C++</b> — хеш-таблица, рехеширование и сортировка изнутри.
+        <div class="cmd"><code>cmd /c "chcp 65001 &gt;nul &amp; bin\test_termfreq.exe"</code><button type="button">Копировать</button></div>
+<pre class="out">[PASS] UNIT5-01 FNV-1a: эталонные значения
+[PASS] UNIT5-07 коллизии: в маленькой таблице все слова находятся
+[PASS] UNIT5-08 рост: заполнение не превышает 0,7, размер — степень двойки
+[PASS] UNIT5-12 merge_sort: результат в нужном буфере …
+ИТОГО: 13/13 юнит-тестов пройдено</pre>
+        <p class="say">тест UNIT5-07 нашёл настоящий недочёт: таблица расширялась раньше времени. Исправил, частотный словарь корпуса после этого совпал с прежним побайтно.</p></div></li>
+      <li><div><b>Код:</b> <code class="i">zipf\termfreq.cpp</code> — <code class="i">Table::add</code> (хеш-таблица), <code class="i">grow</code> (удвоение), <code class="i">merge_sort</code>; <code class="i">zipf\zipf_plot.py</code> — подгонка.</div></li>
+    </ol>
+  </div>
+
+  <div>
+    <h2>Как устроено</h2>
+    <h3>Закон и почему log-log</h3>
+    <div class="formula">f(r) = C / r &nbsp;⇔&nbsp; log f = log C − log r</div>
+    <p style="margin-top:10px">Частота обратно пропорциональна рангу, произведение f·r ≈ C. В двойной логарифмической шкале это прямая с наклоном −1 — отклонения видны сразу. Мандельброт добавляет два параметра:</p>
+    <div class="formula">f(r) = P / (r + ρ)<sup>B</sup></div>
+    <p style="margin-top:10px">B — наклон (B &gt; 1 — падает круче 1/r), ρ — сдвиг ранга, загибает начало графика. При ρ = 0, B = 1 это закон Ципфа.</p>
+
+    <figure><img src="img/zipf.png" alt="График ранг — частота в логарифмической шкале с законами Ципфа и Мандельброта"><figcaption>Корпус целиком: синие точки — данные, красная — Ципф с C = f(1), оранжевая — Ципф с C по МНК, зелёная — Мандельброт.</figcaption></figure>
+
+    <h3>Таблица по рангам</h3>
+    <div class="tw"><table>
+      <thead><tr><th>r</th><th>Термин</th><th>f</th><th>f · r</th><th>Ципф C/r</th><th>Мандельброт</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>в</td><td class="n">1 562 595</td><td class="n">1 562 595</td><td class="n">1 562 595</td><td class="n">176 889</td></tr>
+        <tr><td class="n">2</td><td>и</td><td class="n">1 122 271</td><td class="n">2 244 542</td><td class="n">781 298</td><td class="n">170 134</td></tr>
+        <tr><td class="n">5</td><td>по</td><td class="n">213 553</td><td class="n">1 067 765</td><td class="n">312 519</td><td class="n">152 513</td></tr>
+        <tr><td class="n">10</td><td>из</td><td class="n">167 707</td><td class="n">1 677 070</td><td class="n">156 260</td><td class="n">129 760</td></tr>
+        <tr><td class="n">100</td><td>период</td><td class="n">18 860</td><td class="n">1 886 000</td><td class="n">15 626</td><td class="n">32 592</td></tr>
+        <tr><td class="n">1 000</td><td>сергей</td><td class="n">3 439</td><td class="n">3 439 000</td><td class="n">1 563</td><td class="n">3 090</td></tr>
+        <tr><td class="n">10 000</td><td>совершено</td><td class="n">380</td><td class="n">3 800 000</td><td class="n">156</td><td class="n">236</td></tr>
+        <tr><td class="n">100 000</td><td>балаклея</td><td class="n">19</td><td class="n">1 900 000</td><td class="n">16</td><td class="n">18</td></tr>
+        <tr><td class="n">1 000 000</td><td>уряжающею</td><td class="n">1</td><td class="n">1 000 000</td><td class="n">2</td><td class="n">1</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Почему расходится — по участкам</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Участок</th><th>Что видно</th><th>Почему</th></tr></thead>
+      <tbody>
+        <tr><td>Голова, r ≤ 20</td><td>f·r/C от 0,68 до 1,44 — близко к закону</td><td>служебные слова, у каждого своя частота: «и» чаще положенного второму месту</td></tr>
+        <tr><td>Середина, 10²–10⁵</td><td>точки выше прямой, f·r до 3,8 млн (в 2,4 раза больше C)</td><td>тематическая лексика («года» на 6-м месте, «войны», «века», «ссср»); без лемматизации каждое слово даёт много словоформ</td></tr>
+        <tr><td>Хвост, r &gt; 10⁵</td><td>резкий спад и горизонтальные ступеньки</td><td>частоты целые, у 534 тыс. слов f = 1; корпус конечен; опечатки, редкие имена, ISBN</td></tr>
+        <tr><td>Мандельброт</td><td>точнее в середине и хвосте, но в 9 раз занижает r = 1</td><td>трёх параметров не хватает, чтобы описать и голову, и изгиб середины</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Частотный словарь без STL</h3>
+    <ul class="plain">
+      <li><b>Хеш-таблица с открытой адресацией:</b> хеш FNV-1a, номер ячейки <code class="i">h &amp; (cap − 1)</code>; при коллизии — следующая ячейка (линейное пробирование). Сначала сравниваются хеш и длина, потом <code class="i">memcmp</code>.</li>
+      <li><b>Заполнение ≤ 0,7:</b> дальше растут кластеры занятых ячеек и поиск замедляется. При превышении — удвоение и перекладывание всех слов (рехеширование): амортизированно O(1) на вставку.</li>
+      <li><b>Арена:</b> строки складываются подряд в блоки по 1 МБ, без malloc на каждое слово.</li>
+      <li><b>df:</b> у термина хранится номер последнего документа; документ новый — df + 1.</li>
+      <li><b>Сортировка слиянием</b> снизу вверх, два буфера «пинг-понгом»: O(n log n) всегда, устойчивая. После нечётного числа проходов результат во втором буфере — учтено и проверено тестом.</li>
+      <li><b>Подгонка:</b> ρ перебором, P и B — линейной регрессией в log-шкале; 400 точек равномерно по log r, иначе миллион точек хвоста перевесит всё.</li>
+    </ul>
+  </div>
+
+  <div>
+    <h2>Вопросы</h2>
+    <div class="qa-tools" data-lab="lab5"></div>
+    <div class="bar"><i data-bar="lab5"></i></div>
+    <div class="qa-list" data-lab="lab5">
+      <div class="qa" data-id="lab5-1"><input type="checkbox" aria-label="Знаю"><details><summary>Сформулируй закон Ципфа.</summary><div class="ans"><p>Частота термина обратно пропорциональна его рангу: f = C/r. Произведение частоты на ранг примерно постоянно.</p></div></details></div>
+      <div class="qa" data-id="lab5-2"><input type="checkbox" aria-label="Знаю"><details><summary>Почему график в логарифмической шкале?</summary><div class="ans"><p>log f = log C − log r — прямая с наклоном −1. В обычных осях получилась бы «клюшка» с миллионом точек у нуля.</p></div></details></div>
+      <div class="qa" data-id="lab5-3"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое ранг, частота, df, hapax?</summary><div class="ans"><p>Ранг — место в списке по убыванию частоты. Частота — сколько раз термин встретился в корпусе. df — в скольких документах. Hapax — термины, встретившиеся ровно 1 раз (у тебя 533 883, 50,7 %).</p></div></details></div>
+      <div class="qa" data-id="lab5-4"><input type="checkbox" aria-label="Знаю"><details><summary>Почему твой график расходится с законом?</summary><div class="ans"><p>Голова — особенности служебных слов. Середина выше прямой — тематическая лексика и словоформы без лемматизации. Хвост — резкий спад и ступеньки: частоты целые, корпус конечен, половина слов — hapax.</p></div></details></div>
+      <div class="qa" data-id="lab5-5"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое закон Мандельброта? Твои константы?</summary><div class="ans"><p>f = P/(r+ρ)<sup>B</sup>: B — наклон, ρ — сдвиг, загибающий начало. P ≈ 7,77 млн, B = 1,13, ρ = 27,5. Ошибка 0,168 против 0,238 у Ципфа с подобранной C.</p></div></details></div>
+      <div class="qa" data-id="lab5-6"><input type="checkbox" aria-label="Знаю"><details><summary>Что означают B &gt; 1 и ρ &gt; 0?</summary><div class="ans"><p>B &gt; 1 — в целом частота падает круче, чем 1/r (за счёт хвоста). ρ &gt; 0 — начало графика пологое. Подвох: для r = 1 Мандельброт даёт 176 889 вместо 1 562 595 — занижает голову.</p></div></details></div>
+      <div class="qa" data-id="lab5-7"><input type="checkbox" aria-label="Знаю"><details><summary>Как подбирал константы?</summary><div class="ans"><p>ρ — перебором от 0 до 200; при каждом ρ P и B — линейной регрессией log f от log(r+ρ); выбран ρ с наименьшей ошибкой. Для Ципфа: C = f(1) и C по МНК: log C = среднее(log f + log r).</p></div></details></div>
+      <div class="qa" data-id="lab5-8"><input type="checkbox" aria-label="Знаю"><details><summary>Зачем точки, равномерные по log r?</summary><div class="ans"><p>Рангов от 10⁵ до 10⁶ в 10 раз больше, чем от 1 до 10⁵. По всем точкам МНК подогнал бы прямую только под хвост. 400 точек равномерно по log r дают каждому порядку равный вес.</p></div></details></div>
+      <div class="qa" data-id="lab5-9"><input type="checkbox" aria-label="Знаю"><details><summary>Как устроена твоя хеш-таблица?</summary><div class="ans"><p>Открытая адресация с линейным пробированием, хеш FNV-1a, размер — степень двойки, заполнение до 0,7, затем удвоение с рехешированием. Строки в арене.</p></div></details></div>
+      <div class="qa" data-id="lab5-10"><input type="checkbox" aria-label="Знаю"><details><summary>Что такое коллизия и как разрешаешь?</summary><div class="ans"><p>Два разных слова попали в одну ячейку. Иду в следующую ячейку, пока не найду своё слово или пустую.</p></div></details></div>
+      <div class="qa" data-id="lab5-11"><input type="checkbox" aria-label="Знаю"><details><summary>Почему порог заполнения 0,7 и почему удвоение?</summary><div class="ans"><p>При большем заполнении кластеры растут и поиск становится длинным (при 90 % — около 5 шагов, неудачный — больше 50). Удвоение даёт амортизированное O(1): рехеширований всего логарифм штук.</p></div></details></div>
+      <div class="qa" data-id="lab5-12"><input type="checkbox" aria-label="Знаю"><details><summary>Какая сортировка и почему?</summary><div class="ans"><p>Слиянием снизу вверх: гарантированное O(n log n) (у быстрой худший случай O(n²)) и устойчивость. Порядок: по убыванию частоты, при равной — по алфавиту.</p></div></details></div>
+      <div class="qa" data-id="lab5-13"><input type="checkbox" aria-label="Знаю"><details><summary>Как считаешь df без лишней памяти?</summary><div class="ans"><p>У термина хранится номер последнего документа; если текущий документ другой — df + 1 и номер обновляется. Работает за один проход, потому что документы идут по порядку.</p></div></details></div>
+      <div class="qa" data-id="lab5-14"><input type="checkbox" aria-label="Знаю"><details><summary>Что будет со словарём при росте корпуса?</summary><div class="ans"><p>Будет расти всё медленнее — закон Хипса: V ≈ K·N<sup>β</sup>, β ≈ 0,4–0,6. Новые документы всегда приносят новые редкие слова.</p></div></details></div>
+      <div class="qa" data-id="lab5-15"><input type="checkbox" aria-label="Знаю"><details><summary>Что даст лемматизация?</summary><div class="ans"><p>Словоформы сольются в одно слово, словарь сильно уменьшится, середина графика станет ближе к прямой.</p></div></details></div>
+      <div class="qa" data-id="lab5-16"><input type="checkbox" aria-label="Знаю"><details><summary>Практический смысл закона для поиска?</summary><div class="ans"><p>Самые частые слова почти бесполезны для поиска (стоп-слова), редкие — самые информативные: на этом основан TF-IDF. Можно заранее оценить размер словаря и индекса.</p></div></details></div>
+      <div class="qa" data-id="lab5-17"><input type="checkbox" aria-label="Знаю"><details><summary>Почему здесь нельзя STL?</summary><div class="ans"><p>По правилам курса структуры данных для индекса пишутся самостоятельно; частотный словарь — заготовка индекса.</p></div></details></div>
+      <div class="qa" data-id="lab5-18"><input type="checkbox" aria-label="Знаю"><details><summary>Сложность подсчёта?</summary><div class="ans"><p>Подсчёт — O(N) по 33 млн токенов (каждый за O(1) в среднем), сортировка — O(V log V) по 1 млн терминов.</p></div></details></div>
+      <div class="qa" data-id="lab5-19"><input type="checkbox" aria-label="Знаю"><details><summary>Какие тесты у ЛР5 и что они нашли?</summary><div class="ans"><p>Все 19 тестов — на C++ без STL, в <code class="i">tests\cpp\</code>. 6 тестов утилиты (<code class="i">test_termfreq_cli.cpp</code>) запускают <code class="i">termfreq.exe</code> через командную строку и проверяют строки «ранг, частота, df, термин», статистику, пустой вход, 5000 терминов по 40 раз и порядок при равных частотах. 13 юнит-тестов (<code class="i">test_termfreq.cpp</code>) проверяют структуры данных изнутри: FNV-1a по эталонным значениям, частота и df, копирование строк в арену, коллизии в таблице на 8 ячеек, рост до степени двойки при заполнении ≤ 0,7, сохранение частот при рехешировании, порядок сравнения, сортировка слиянием на 0, 1, 4, 5 и 10 000 элементах.</p><p>UNIT5-07 нашёл недочёт: проверка «пора расширяться» стояла в начале <code class="i">add</code> и срабатывала даже для уже известного слова — таблица удваивалась раньше времени. Теперь расширение только при вставке нового термина; результат на корпусе не изменился.</p></div></details></div>
+      <div class="qa" data-id="lab5-20"><input type="checkbox" aria-label="Знаю"><details><summary>Почему <code class="i">merge_sort</code> возвращает указатель?</summary><div class="ans"><p>Каждый проход сливает данные из одного буфера в другой («пинг-понг»), и после нечётного числа проходов результат оказывается во втором буфере. Функция возвращает тот буфер, где лежит результат, — это проверяет тест UNIT5-12 (5 элементов → 3 прохода → второй буфер; 4 элемента → 2 прохода → первый).</p></div></details></div>
+    </div>
+  </div>
+
+  <div>
+    <h2>Слабые места</h2>
+    <div class="weak">
+      <div><div><b>Недостаток</b>Нет лемматизации — словарь раздут словоформами.</div><div><b>Как исправить</b>Стемминг или лемматизация перед подсчётом.</div></div>
+      <div><div><b>Недостаток</b>Мусор в хвосте: сокращения, ISBN, числа.</div><div><b>Как исправить</b>Нормализация чисел и сокращений в токенизаторе.</div></div>
+      <div><div><b>Недостаток</b>МНК в лог-шкале смещает оценки.</div><div><b>Как исправить</b>Метод максимального правдоподобия.</div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  const VIEWS = ["prep", "lab1", "lab2", "lab3", "lab5"];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---- routing
+  function show() {
+    const h = (location.hash || "").slice(1);
+    const v = VIEWS.includes(h) ? h : "prep";
+    VIEWS.forEach(x => { document.getElementById("v-" + x).hidden = x !== v; });
+    document.querySelectorAll("nav.tabs a").forEach(a => {
+      if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", show);
+  show();
+
+  // ---- copy buttons
+  document.querySelectorAll(".cmd button").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const code = btn.parentElement.querySelector("code");
+      const text = code.textContent;
+      const done = () => { btn.textContent = "Скопировано"; setTimeout(() => btn.textContent = "Копировать", 1400); };
+      const fallback = () => {
+        const r = document.createRange(); r.selectNodeContents(code);
+        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = "Выделено — Ctrl+C"; setTimeout(() => btn.textContent = "Копировать", 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    });
+  });
+
+  // ---- checklist
+  document.querySelectorAll("#checklist input").forEach(cb => {
+    cb.checked = store.get("chk:" + cb.dataset.key) === "1";
+    cb.addEventListener("change", () => store.set("chk:" + cb.dataset.key, cb.checked ? "1" : "0"));
+  });
+
+  // ---- questions
+  function refresh(lab) {
+    const items = document.querySelectorAll('.qa-list[data-lab="' + lab + '"] .qa');
+    const known = [...items].filter(q => q.classList.contains("known")).length;
+    const cnt = document.querySelector('[data-cnt="' + lab + '"]');
+    if (cnt) cnt.textContent = known + "/" + items.length;
+    const bar = document.querySelector('[data-bar="' + lab + '"]');
+    if (bar) bar.style.width = (items.length ? 100 * known / items.length : 0) + "%";
+    const pr = document.querySelector('.qa-tools[data-lab="' + lab + '"] .progress');
+    if (pr) pr.textContent = "выучено " + known + " из " + items.length;
+  }
+  document.querySelectorAll(".qa").forEach(q => {
+    const cb = q.querySelector("input[type=checkbox]");
+    const on = store.get("qa:" + q.dataset.id) === "1";
+    cb.checked = on; q.classList.toggle("known", on);
+    cb.addEventListener("change", () => {
+      q.classList.toggle("known", cb.checked);
+      store.set("qa:" + q.dataset.id, cb.checked ? "1" : "0");
+      refresh(q.closest(".qa-list").dataset.lab);
+    });
+  });
+  document.querySelectorAll(".qa-tools").forEach(tools => {
+    const lab = tools.dataset.lab;
+    const list = document.querySelector('.qa-list[data-lab="' + lab + '"]');
+    tools.innerHTML =
+      '<button type="button" class="btn primary" data-act="rand">Случайный вопрос</button>' +
+      '<button type="button" class="btn" data-act="close">Свернуть ответы</button>' +
+      '<label class="toggle"><input type="checkbox" id="hide-' + lab + '"> только невыученные</label>' +
+      '<span class="progress"></span>';
+    tools.querySelector('[data-act="rand"]').addEventListener("click", () => {
+      list.querySelectorAll("details").forEach(d => d.open = false);
+      const pool = [...list.querySelectorAll(".qa:not(.known)")];
+      const all = pool.length ? pool : [...list.querySelectorAll(".qa")];
+      const q = all[Math.floor(Math.random() * all.length)];
+      q.scrollIntoView({ block: "center", behavior: "smooth" });
+      q.classList.add("flash"); setTimeout(() => q.classList.remove("flash"), 1600);
+    });
+    tools.querySelector('[data-act="close"]').addEventListener("click", () => list.querySelectorAll("details").forEach(d => d.open = false));
+    const hide = tools.querySelector("input");
+    hide.checked = store.get("hide:" + lab) === "1";
+    list.classList.toggle("hide-known", hide.checked);
+    hide.addEventListener("change", () => { list.classList.toggle("hide-known", hide.checked); store.set("hide:" + lab, hide.checked ? "1" : "0"); });
+    refresh(lab);
+  });
+})();
+</script>

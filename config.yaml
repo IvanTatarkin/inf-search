@@ -1,0 +1,41 @@
+db:
+  dsn: "host=127.0.0.1 port=5440 dbname=ir user=postgres"
+  replica_dsn: "host=127.0.0.1 port=5441 dbname=ir user=postgres"
+  sqlite_path: data/crawl.db
+
+logic:
+  delay: 0.25
+  timeout: 30
+  retries: 3
+  user_agent: "MAI-IR-crawler/1.0 (https://github.com/toshunster/MAI-IR; student course project)"
+  recrawl_after_days: 7
+
+sources:
+  wikipedia:
+    enabled: true
+    name: ru.wikipedia
+    api: https://ru.wikipedia.org/w/api.php
+    delay: 0.3
+    batch: 50
+    max_docs: 24000
+    min_bytes: 4000
+    max_depth: 3
+    seed_categories:
+      - "Категория:История России"
+      - "Категория:Военная история"
+      - "Категория:Древний мир"
+      - "Категория:Средние века"
+      - "Категория:Новое время"
+      - "Категория:История Европы"
+
+  historyru:
+    enabled: true
+    name: history.ru
+    sitemaps:
+      - https://history.ru/sitemap1.xml
+      - https://history.ru/sitemap2.xml
+    include_prefixes:
+      - https://history.ru/read/articles/
+      - https://history.ru/read/biographies/
+      - https://history.ru/encyclopedia/
+    max_docs: 9000
